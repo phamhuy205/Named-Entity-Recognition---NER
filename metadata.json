@@ -1,0 +1,6 @@
+{
+  "name": "Vietnamese Named Entity Recognition (NER)",
+  "description": "Hệ thống nghiên cứu và nhận dạng thực thể tên riêng (PER, ORG, LOC) cho văn bản tiếng Việt sử dụng CRF, Bi-LSTM-CRF và PhoBERT.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
