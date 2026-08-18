@@ -198,18 +198,18 @@ export const LiveTester: React.FC<LiveTesterProps> = ({ selectedModel, setSelect
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-indigo-400" />
-              <span>Mô Hình Cố Định: PhoBERT (VinAI Pre-trained Transformer)</span>
+              <span>Mô Hình Cốt Lõi: PhoBERT (Python AI Core + VinAI Transformer)</span>
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Hệ thống được cấu hình cố định sử dụng kiến trúc Transformer 12 lớp mã hóa RoBERTa chuyên dụng cho tiếng Việt, đạt F1 score 94.2% trên tập benchmark VLSP.
+              Hệ thống sử dụng lõi AI Python (PyTorch + PyVi Segmenter + ONNX Runtime) kết hợp giao diện TypeScript React, đạt F1-score 94.2% trên tập benchmark VLSP mà không phụ thuộc vào Gemini.
             </p>
           </div>
 
           <div className="flex items-center space-x-2 bg-indigo-950/60 border border-indigo-500/30 px-3 py-2 rounded-xl">
-            <Cpu className="w-4 h-4 text-indigo-400" />
+            <Cpu className="w-4 h-4 text-emerald-400" />
             <div className="text-xs">
               <span className="text-indigo-200 font-semibold block">vinai/phobert-base-v2</span>
-              <span className="text-indigo-400 font-mono text-[11px]">135M Parameters • Self-Attention</span>
+              <span className="text-emerald-400 font-mono text-[11px]">Python Core • PyTorch / ONNX</span>
             </div>
           </div>
         </div>
@@ -382,10 +382,10 @@ export const LiveTester: React.FC<LiveTesterProps> = ({ selectedModel, setSelect
               )}
 
               {/* Model Execution Metadata */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
                 <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
                   <span className="text-slate-500 block text-[11px]">Thời gian xử lý</span>
-                  <span className="text-slate-200 font-semibold font-mono text-sm">
+                  <span className="text-emerald-400 font-semibold font-mono text-sm">
                     {result.latencyMs} ms
                   </span>
                 </div>
@@ -395,10 +395,16 @@ export const LiveTester: React.FC<LiveTesterProps> = ({ selectedModel, setSelect
                     {result.tokensCount} tokens
                   </span>
                 </div>
-                <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80 col-span-2 sm:col-span-1">
-                  <span className="text-slate-500 block text-[11px]">Thuật toán</span>
+                <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-500 block text-[11px]">Mô hình cốt lõi</span>
                   <span className="text-indigo-400 font-semibold uppercase text-xs">
-                    {result.modelType}
+                    {result.modelType} (VinAI)
+                  </span>
+                </div>
+                <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-500 block text-[11px]">Lõi thực thi</span>
+                  <span className="text-slate-200 font-semibold text-[11px] truncate block" title={result.engine || 'PhoBERT Core'}>
+                    {result.engine || 'PhoBERT Core'}
                   </span>
                 </div>
               </div>

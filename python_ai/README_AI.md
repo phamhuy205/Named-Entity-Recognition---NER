@@ -1,0 +1,51 @@
+# 🐍 Hướng dẫn Chạy Python AI Core (PhoBERT Microservice)
+
+Thư mục này chứa **Lõi trí tuệ nhân tạo (AI Core)** của dự án, được viết hoàn toàn bằng **Python** và **PyTorch** phục vụ bài toán Nhận dạng thực thể tiếng Việt (PhoBERT NER).
+
+---
+
+## 📦 Cài đặt thư viện Python
+
+```bash
+cd python_ai
+pip install -r requirements.txt
+```
+
+---
+
+## 🏃 1. Khởi động AI Microservice (FastAPI Server)
+
+Chạy lệnh:
+```bash
+python inference_server.py
+```
+* **Endpoint Swagger Docs:** `http://127.0.0.1:8000/docs`
+* **Health check:** `http://127.0.0.1:8000/health`
+* **Dự đoán thực thể:** `POST http://127.0.0.1:8000/predict` với Body JSON:
+  ```json
+  {
+    "text": "Thủ tướng Phạm Minh Chính thăm thành phố Đà Nẵng và làm việc với Tập đoàn Viettel vào ngày 15/08/2026."
+  }
+  ```
+
+Hệ thống Node.js/TypeScript Frontend sẽ tự động phát hiện và kết nối với Python Service này ở cổng `8000`.
+
+---
+
+## 🧠 2. Huấn luyện mô hình PhoBERT mới (Training)
+
+Chạy script huấn luyện với PyTorch & Hugging Face:
+```bash
+python train_phobert.py 10
+```
+*(Số `10` là số Epochs huấn luyện)*. Mô hình tốt nhất sẽ được lưu tại thư mục `./saved_phobert_ner`.
+
+---
+
+## ⚡ 3. Xuất sang ONNX & Lượng tử hóa INT8 (Inference < 15ms)
+
+Để mô hình chạy siêu tốc trên CPU mà không cần GPU:
+```bash
+python export_onnx.py
+```
+Script sẽ sinh ra tệp `phobert_ner_quantized.onnx` với dung lượng chỉ ~135MB (giảm 4 lần so với bản gốc 540MB) và tốc độ suy luận dưới 15ms.

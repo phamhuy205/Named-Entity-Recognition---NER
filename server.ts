@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { runNERPipeline, getBenchmarkMetrics } from './server/nerEngine.js';
+import { runNERPipeline, getBenchmarkMetrics, checkPythonEngineHealth } from './server/nerEngine.js';
 import { extractEntitiesWithGemini } from './server/geminiNER.js';
 import { SAMPLE_DATASETS } from './server/sampleDatasets.js';
 
@@ -14,6 +14,21 @@ async function startServer() {
   // API Routes
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', time: new Date().toISOString() });
+  });
+
+  // AI Engine Status (Python Core vs Built-in)
+  app.get('/api/ai-engine/status', async (req, res) => {
+    try {
+      const status = await checkPythonEngineHealth();
+      res.json({
+        ...status,
+        pythonUrl: process.env.PYTHON_AI_URL || 'http://127.0.0.1:8000',
+        primaryModel: 'vinai/phobert-base-v2',
+        framework: 'PyTorch + ONNX Runtime (Python) & TypeScript Web Server'
+      });
+    } catch (err: any) {
+      res.json({ online: false, engine: 'Built-in PhoBERT Rule & Subword Engine' });
+    }
   });
 
   // Extract NER Entities

@@ -30,6 +30,8 @@ export interface NERResult {
   tokensCount: number;
   modelDescription: string;
   featureHighlights?: string[];
+  engine?: string;
+  isPythonCoreConnected?: boolean;
 }
 
 export interface ModelMetrics {
