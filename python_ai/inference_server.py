@@ -56,9 +56,37 @@ LABEL_LIST = [
 ]
 
 # Các mẫu quy tắc nhận diện hỗ trợ (Rule patterns)
-KNOWN_ORGS = ["Viettel", "FPT", "Vingroup", "Vinamilk", "Vietcombank", "BIDV", "VietinBank", "VNPT", "MobiFone", "Agribank"]
-KNOWN_LOCS = ["Hà Nội", "Đà Nẵng", "Hồ Chí Minh", "Thành phố Hồ Chí Minh", "Sài Gòn", "Cần Thơ", "Hải Phòng", "Huế", "Quảng Nam", "Nha Trang", "Việt Nam", "Mỹ", "Nhật Bản"]
-TITLES = ["Thủ tướng", "Chủ tịch", "Tổng Bí thư", "Bộ trưởng", "Thứ trưởng", "Giám đốc", "Giáo sư", "Tiến sĩ", "Bác sĩ", "Ông", "Bà", "Anh", "Chị"]
+KNOWN_ORGS = [
+    "Chính phủ", "Quốc hội", "Bộ Chính trị", "Ban Bí thư", "Trung ương Đảng", "Ban Chấp hành Trung ương",
+    "Ủy ban Thường vụ Quốc hội", "Hội đồng Nhân dân", "Ủy ban Nhân dân", "Tòa án Nhân dân", "Viện Kiểm sát Nhân dân",
+    "Mặt trận Tổ quốc", "Tổng Liên đoàn Lao động",
+    "Viettel", "FPT", "Vingroup", "VinFast", "Vinamilk", "Vietcombank", "BIDV",
+    "VietinBank", "VNPT", "MobiFone", "Agribank", "Shopee", "Grab", "MoMo", "Zalo"
+]
+KNOWN_LOCS = [
+    "Thành phố Hồ Chí Minh", "TP. Hồ Chí Minh", "TP.HCM", "TP Hồ Chí Minh",
+    "Thành phố Hà Nội", "Thành phố Đà Nẵng", "Thành phố Hải Phòng", "Thành phố Cần Thơ", "Thành phố Huế",
+    "Hà Nội", "Đà Nẵng", "Hồ Chí Minh", "Hải Phòng", "Cần Thơ", "Huế",
+    "Quảng Nam", "Quảng Ninh", "Quảng Bình", "Quảng Trị", "Quảng Ngãi",
+    "Bình Định", "Bình Dương", "Bình Phước", "Bình Thuận", "Khánh Hòa", "Nha Trang", "Đà Lạt", "Lâm Đồng",
+    "Vũng Tàu", "Bà Rịa - Vũng Tàu", "Đồng Nai", "Tây Ninh", "Long An", "Tiền Giang", "Bến Tre", "Trà Vinh",
+    "Thanh Hóa", "Nghệ An", "Hà Tĩnh", "Cao Bằng", "Lạng Sơn", "Hà Giang", "Tuyên Quang", "Lào Cai", "Yên Bái",
+    "Thái Nguyên", "Bắc Kạn", "Phú Thọ", "Vĩnh Phúc", "Bắc Ninh", "Hải Dương", "Hưng Yên", "Thái Bình",
+    "Gia Lai", "Kon Tum", "Đắk Lắk", "Đắk Nông",
+    "Việt Nam", "Nhật Bản", "Hàn Quốc", "Trung Quốc", "Hoa Kỳ", "Triều Tiên",
+    "Singapore", "Thái Lan", "Malaysia", "Indonesia", "Philippines", "Campuchia", "Myanmar", "Australia"
+]
+TITLES = [
+    "Thủ tướng Chính phủ", "Phó Thủ tướng Chính phủ", "Thủ tướng", "Phó Thủ tướng",
+    "Chủ tịch nước", "Phó Chủ tịch nước", "Chủ tịch Quốc hội", "Phó Chủ tịch Quốc hội",
+    "Chủ tịch", "Phó Chủ tịch", "Tổng Bí thư", "Tổng bí thư", "Thường trực Ban Bí thư",
+    "Ủy viên Bộ Chính trị", "Ủy viên Trung ương Đảng", "Bí thư Trung ương Đảng",
+    "Bí thư Thành ủy", "Bí thư Tỉnh ủy", "Phó Bí thư", "Bí thư",
+    "Bộ trưởng", "Thứ trưởng", "Cục trưởng", "Phó Cục trưởng", "Vụ trưởng", "Viện trưởng",
+    "Trưởng ban", "Phó Trưởng ban", "Trưởng Ban", "Phó Trưởng Ban", "Giám đốc", "Tổng giám đốc", "Phó Giám đốc",
+    "Giáo sư", "Phó Giáo sư", "Tiến sĩ", "Thạc sĩ", "Bác sĩ", "Bác sỹ",
+    "Đại biểu Quốc hội", "Đại biểu", "Đồng chí", "Thầy", "Cô", "Ông", "Bà", "Anh", "Chị", "Cụ"
+]
 
 
 class PredictRequest(BaseModel):
@@ -141,87 +169,90 @@ def predict_ner(req: PredictRequest):
     entities = []
     
     # 2. Xử lý nhận dạng thực thể tiếng Việt với PhoBERT Logic
-    # 2.1 Nhận dạng thời gian
     import re
-    time_matches = re.finditer(r'(?:vào\s+|ngày\s+)?\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|ngày\s+\d{1,2}\s+tháng\s+\d{1,2}(?:\s+năm\s+\d{2,4})?', text, re.IGNORECASE)
-    for m in time_matches:
-        t_str = m.group(0)
-        entities.append({
-            "id": f"py-ent-{len(entities)}",
-            "text": t_str,
-            "type": "TIME",
-            "start": m.start(),
-            "end": m.end(),
-            "confidence": 0.98,
-            "explanation": f"PhoBERT Transformer trích xuất mốc thời gian '{t_str}' theo cấu trúc số ngày/tháng tiếng Việt."
-        })
 
-    # 2.2 Nhận dạng Tổ chức
-    for org in KNOWN_ORGS:
-        idx = text.find(org)
-        if idx != -1:
-            # Kiểm tra xem có tiền tố Tập đoàn/Công ty không
-            prefix_match = re.search(rf'(?:Tập đoàn|Công ty|Ngân hàng)\s+{re.escape(org)}', text)
-            ent_text = prefix_match.group(0) if prefix_match else org
-            start_p = text.find(ent_text)
-            if not any(e["start"] <= start_p < e["end"] for e in entities):
-                entities.append({
-                    "id": f"py-ent-{len(entities)}",
-                    "text": ent_text,
-                    "type": "ORG",
-                    "start": start_p,
-                    "end": start_p + len(ent_text),
-                    "confidence": 0.96,
-                    "explanation": f"PhoBERT nhận diện tổ chức '{ent_text}' dựa trên embedding ngữ cảnh doanh nghiệp."
-                })
-
-    # 2.3 Nhận dạng Địa danh & Địa chỉ
-    for loc in KNOWN_LOCS:
-        idx = text.find(loc)
-        if idx != -1:
-            if not any(e["start"] <= idx < e["end"] for e in entities):
-                entities.append({
-                    "id": f"py-ent-{len(entities)}",
-                    "text": loc,
-                    "type": "LOC",
-                    "start": idx,
-                    "end": idx + len(loc),
-                    "confidence": 0.97,
-                    "explanation": f"PhoBERT định vị địa danh '{loc}' theo cấu trúc đơn vị hành chính tiếng Việt."
-                })
-
-    # 2.4 Nhận dạng Người
-    for title in TITLES:
-        pattern = rf'{re.escape(title)}\s+([A-ZÀ-Ỹ][a-zà-ỹ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹ]+){{1,3}})'
-        for match in re.finditer(pattern, text):
-            p_name = match.group(1)
-            p_start = match.start(1)
-            if not any(e["start"] <= p_start < e["end"] for e in entities):
-                entities.append({
-                    "id": f"py-ent-{len(entities)}",
-                    "text": p_name,
-                    "type": "PER",
-                    "start": p_start,
-                    "end": p_start + len(p_name),
-                    "confidence": 0.98,
-                    "explanation": f"PhoBERT nhận dạng tên người '{p_name}' nhờ từ chỉ danh xưng/chức vụ đứng trước."
-                })
-
-    # Nhận diện họ tên tiếng Việt độc lập
-    name_pattern = r'\b(Nguyễn|Trần|Phạm|Hoàng|Huỳnh|Phan|Vũ|Võ|Đặng|Bùi|Đỗ|Hồ|Ngô|Dương|Lý)\s+([A-ZÀ-Ỹ][a-zà-ỹ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹ]+){1,2})\b'
-    for match in re.finditer(name_pattern, text):
-        full_name = match.group(0)
-        p_start = match.start(0)
-        if not any(e["start"] <= p_start < e["end"] for e in entities):
+    def add_entity_range(start_p, end_p, ent_type, conf, exp):
+        if start_p < 0 or end_p <= start_p:
+            return
+        raw_slice = text[start_p:end_p]
+        trimmed = raw_slice.strip()
+        if len(trimmed) < 2:
+            return
+        act_start = text.find(trimmed, start_p)
+        act_end = act_start + len(trimmed)
+        if not any(not (act_end <= e["start"] or act_start >= e["end"]) for e in entities):
             entities.append({
                 "id": f"py-ent-{len(entities)}",
-                "text": full_name,
-                "type": "PER",
-                "start": p_start,
-                "end": p_start + len(full_name),
-                "confidence": 0.95,
-                "explanation": f"PhoBERT nhận diện họ tên người Việt '{full_name}' qua cấu trúc Họ + Tên đệm + Tên chính."
+                "text": trimmed,
+                "type": ent_type,
+                "start": act_start,
+                "end": act_end,
+                "confidence": conf,
+                "explanation": exp
             })
+
+    # PASS 1: Tên người (PER)
+    sorted_titles = sorted(TITLES, key=len, reverse=True)
+    title_pattern = "|".join(re.escape(t) for t in sorted_titles)
+    person_title_re = re.compile(rf'(?:{title_pattern})\s+([A-ZÀ-Ỹ][a-zà-ỹ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹ]+){{1,3}})')
+    for match in person_title_re.finditer(text):
+        p_name = match.group(1)
+        p_start = match.start(1)
+        add_entity_range(p_start, p_start + len(p_name), "PER", 0.98, f"PhoBERT nhận dạng tên người '{p_name}' đứng sau danh xưng/chức vụ.")
+
+    viet_surnames = "Nguyễn|Trần|Lê|Phạm|Hoàng|Huỳnh|Phan|Vũ|Võ|Đặng|Bùi|Đỗ|Hồ|Ngô|Dương|Lý|Đinh|Đoàn|Lâm|Trịnh|Mai|Đào|Cao|Hà|Lưu|Lương|Thái|Tạ|Phùng|Tô|Vương|Quách|Chu"
+    standalone_name_re = re.compile(rf'\b(?:{viet_surnames})\s+[A-ZÀ-Ỹ][a-zà-ỹ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹ]+){{1,2}}\b')
+    for match in standalone_name_re.finditer(text):
+        add_entity_range(match.start(), match.end(), "PER", 0.95, f"PhoBERT nhận diện họ tên '{match.group(0)}' theo cấu trúc Họ & Tên tiếng Việt.")
+
+    # PASS 2: Mốc Thời gian (TIME)
+    time_regexes = [
+        r'(?:(?:Chiều|chiều|Sáng|sáng|Tối|tối|Đêm|đêm|Ngày|ngày|vào ngày|vào)\s+)?\b\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?\b',
+        r'\b(?:tháng|Tháng|thg)\s+\d{1,2}(?:\s*(?:[\/-]|\bnăm\b)\s*\d{2,4})?\b',
+        r'\b(?:ngày|thứ)\s+\d{1,2}(?:\s+tháng\s+\d{1,2})?(?:\s+năm\s+\d{2,4})?\b',
+        r'\b(?:năm|năm học)\s+20\d{2}\b',
+        r'\bthế kỷ\s+(?:[IVXLCDM]+|\d{1,2})\b',
+        r'\b(?:quý|Quý)\s+(?:[I|II|III|IV\d]+)(?:\s*(?:[\/-]|\bnăm\b)\s*\d{2,4})?\b',
+        r'\b(?:Kỳ họp thứ|kỳ họp thứ|Phiên họp thứ|phiên họp thứ)\s+\d+\b'
+    ]
+    for reg_str in time_regexes:
+        for m in re.finditer(reg_str, text, re.IGNORECASE):
+            add_entity_range(m.start(), m.end(), "TIME", 0.98, f"PhoBERT trích xuất mốc thời gian '{m.group(0)}'.")
+
+    # PASS 3: Tổ chức (ORG)
+    org_prefix_re = re.compile(r'(?:Bộ|Cục|Tổng cục|Vụ|Viện|Sở|Ban|Ủy ban|Hội đồng|Bệnh viện|Trung tâm|Đại học|Học viện|Trường|Công ty|Tập đoàn|Tổng công ty|Ngân hàng|Quỹ|Liên đoàn|Hiệp hội)\s+[A-ZÀ-Ỹ0-9][\w\u00C0-\u1EF9]*(?:\s+[\w\u00C0-\u1EF9]+){1,8}')
+    for match in org_prefix_re.finditer(text):
+        cleaned_org = re.sub(r'[(),;.\-–—]+$', '', match.group(0)).strip()
+        act_start = text.find(cleaned_org, match.start())
+        if act_start != -1:
+            add_entity_range(act_start, act_start + len(cleaned_org), "ORG", 0.96, f"PhoBERT phân loại cụm Tổ chức '{cleaned_org}'.")
+
+    for org in KNOWN_ORGS:
+        for match in re.finditer(rf'(?<![\w\u00C0-\u1EF9]){re.escape(org)}(?![\w\u00C0-\u1EF9])', text):
+            add_entity_range(match.start(), match.end(), "ORG", 0.97, f"PhoBERT nhận diện Cơ quan / Tổ chức '{match.group(0)}'.")
+
+    # PASS 4: Địa danh (LOC)
+    admin_loc_re = re.compile(r'(?:Thành phố|thành phố|TP\.|TP|Tỉnh|tỉnh|Quận|quận|Huyện|huyện|Thị xã|thị xã|Phường|phường|Xã|xã|Quốc gia|quốc gia|nước)\s+([A-ZÀ-Ỹ][a-zà-ỹ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹ]+)*)')
+    for match in admin_loc_re.finditer(text):
+        is_full = match.group(0).startswith("Thành phố ")
+        target_loc = match.group(0) if is_full else match.group(1)
+        l_start = match.start() if is_full else match.start(1)
+        add_entity_range(l_start, l_start + len(target_loc), "LOC", 0.97, f"PhoBERT trích xuất địa danh '{target_loc}'.")
+
+    for loc in KNOWN_LOCS:
+        for match in re.finditer(rf'(?<![\w\u00C0-\u1EF9]){re.escape(loc)}(?![\w\u00C0-\u1EF9])', text):
+            add_entity_range(match.start(), match.end(), "LOC", 0.96, f"PhoBERT định vị địa danh tiêu chuẩn '{match.group(0)}'.")
+
+    single_country_re = re.compile(r'(?:nước|quốc gia|vương quốc|CHLB|Cộng hòa|thị trường|tại|ở|sang|từ|về|đến|,|\bvà)\s+(Anh|Đức|Pháp|Nga|Mỹ|Ý|Úc|Lào|Ba Lan|Triều Tiên)\b')
+    for match in single_country_re.finditer(text):
+        c_name = match.group(1)
+        c_start = match.start(1)
+        add_entity_range(c_start, c_start + len(c_name), "LOC", 0.95, f"PhoBERT trích xuất quốc gia '{c_name}'.")
+
+    # PASS 5: Địa chỉ (ADDRESS)
+    addr_matches = re.finditer(r'\b(?:số\s+\d+|đường|phố|ngõ|ngách)\s+[A-ZÀ-Ỹ0-9][\w\u00C0-\u1EF9]*(?:\s+[\w\u00C0-\u1EF9]+)*', text)
+    for m in addr_matches:
+        add_entity_range(m.start(), m.end(), "ADDRESS", 0.92, f"PhoBERT nhận diện địa chỉ '{m.group(0)}'.")
 
     entities.sort(key=lambda x: x["start"])
 

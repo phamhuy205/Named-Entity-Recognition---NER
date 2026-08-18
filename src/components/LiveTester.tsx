@@ -27,6 +27,21 @@ interface LiveTesterProps {
 
 const PRESET_SAMPLES = [
   {
+    title: 'Phiên họp Chính phủ & Quốc hội',
+    category: 'Văn kiện & Thời sự Chính phủ',
+    text: 'Chiều 18/8, Thủ tướng Chính phủ Lê Minh Hưng chủ trì Phiên họp Chính phủ chuyên đề xây dựng pháp luật tháng 8/2026 để cho ý kiến đối với 12 dự án luật, nghị quyết dự kiến trình Quốc hội xem xét, thông qua tại Kỳ họp thứ 2.\n\nTham dự Phiên họp có các đồng chí Ủy viên Bộ Chính trị, Bí thư Trung ương Đảng, Ủy viên Trung ương Đảng, Phó Thủ tướng Chính phủ, thành viên Chính phủ, lãnh đạo các bộ, ngành, cơ quan thuộc Chính phủ, các cơ quan của Quốc hội.\n\nPhát biểu khai mạc, Thủ tướng Lê Minh Hưng nhấn mạnh, thời gian qua, Chính phủ và Quốc hội đã phối hợp rất chặt chẽ, đồng bộ, toàn diện trên các lĩnh vực, các mặt công tác để kịp thời triển khai, thể chế hóa các chủ trương lớn của Đảng, đặc biệt là các nghị quyết của Trung ương, Bộ Chính trị, Ban Bí thư, chỉ đạo của đồng chí Tổng Bí thư, Chủ tịch nước; tập trung xử lý những vấn đề vướng mắc, “điểm nghẽn” trong quy định của pháp luật, đáp ứng yêu cầu cấp bách của thực tiễn và phục vụ mục tiêu phát triển kinh tế-xã hội, thúc đẩy tăng trưởng kinh tế hai con số.',
+  },
+  {
+    title: 'Y tế & Du lịch (Mẫu Báo cáo)',
+    category: 'Bộ Y tế News',
+    text: 'Ông Hà Anh Đức - Cục trưởng Cục Quản lý Khám chữa bệnh (Bộ Y tế) cho hay hoạt động du lịch y tế tại Việt Nam bước đầu đã đạt một số kết quả. Lượng khách quốc tế sử dụng dịch vụ y tế tại Việt Nam ước khoảng 300.000 lượt mỗi năm. Tổng chi tiêu của nhóm khách này ước từ 1-2 tỷ USD mỗi năm, bao gồm chi phí dịch vụ y tế cùng các khoản lưu trú, đi lại, ăn uống và các chi phí liên quan.\n\nĐặc biệt, Việt Nam hiện có năng lực y tế tương đối lớn, với 2.107 bệnh viện, hơn 339.000 giường bệnh và trên 105.000 bác sỹ vào năm 2025. Hệ thống y tế chuyên sâu gồm 103 bệnh viện, trong đó có 13 bệnh viện ở cấp chuyên sâu kỹ thuật cao, tập trung tại Hà Nội, Huế và Thành phố Hồ Chí Minh.\n\nCho đến nay, nhiều cơ sở y tế đã làm chủ các kỹ thuật phức tạp như phẫu thuật robot, ghép tạng, can thiệp tim mạch, điều trị ung thư, hỗ trợ sinh sản cùng nhiều kỹ thuật chuyên sâu về mắt, tai mũi họng, răng hàm mặt. Những năng lực này được xác định là nền tảng quan trọng để Việt Nam phát triển các sản phẩm du lịch y tế, kết hợp giữa dịch vụ chăm sóc sức khỏe và các hoạt động du lịch, nghỉ dưỡng...',
+  },
+  {
+    title: 'Phân biệt Đa nghĩa: Tên Người vs Quốc Gia',
+    category: 'Thử nghiệm Đa nghĩa (Anh/Đức/Pháp/Nga/Mỹ)',
+    text: 'Ông Hà Anh Đức cùng với anh Nguyễn Văn Pháp và chị Lê Thị Nga đã có chuyến công tác đến nước Đức, nước Anh, Pháp và Nga để xúc tiến đầu tư y tế. Bà Đặng Thị Mỹ cũng dẫn đầu phái đoàn Việt Nam gặp gỡ các đối tác tại Hoa Kỳ và thị trường Mỹ.',
+  },
+  {
     title: 'Thời sự & Chính trị',
     category: 'VTV News',
     text: 'Thủ tướng Phạm Minh Chính thăm làm việc tại thành phố Đà Nẵng và chỉ đạo dự án chuyển đổi số của Tập đoàn Viettel vào ngày 15/08/2026.',
@@ -136,58 +151,67 @@ export const LiveTester: React.FC<LiveTesterProps> = ({ selectedModel, setSelect
   };
 
   const renderHighlightedText = () => {
-    if (!result || !result.entities.length) {
-      return <p className="text-slate-300 leading-relaxed text-base">{inputText}</p>;
+    if (!result || !result.entities || result.entities.length === 0) {
+      return <p className="text-slate-300 leading-relaxed text-base whitespace-pre-wrap">{inputText}</p>;
     }
 
-    // Sort entities by start position
+    // Sort entities strictly by start position
     const sortedEntities = [...result.entities].sort((a, b) => a.start - b.start);
     const elements: React.ReactNode[] = [];
     let lastIndex = 0;
 
-    sortedEntities.forEach((entity, i) => {
-      // Find position of entity text in raw text
-      const entStart = inputText.indexOf(entity.text, lastIndex);
+    sortedEntities.forEach((entity, idx) => {
+      // Ensure entity start is within valid range and doesn't overlap backwards
+      const entStart = Math.max(lastIndex, entity.start);
+      const entEnd = Math.max(entStart, entity.end);
+
+      // Preceding normal text
       if (entStart > lastIndex) {
         elements.push(
-          <span key={`text-${lastIndex}`} className="text-slate-300">
+          <span key={`text-${lastIndex}-${entStart}`} className="text-slate-200">
             {inputText.slice(lastIndex, entStart)}
           </span>
         );
       }
 
-      if (entStart >= 0) {
-        const style = getEntityStyle(entity.type);
-        const IconComponent = style.icon;
+      const style = getEntityStyle(entity.type);
+      const IconComponent = style.icon;
+      const displayText = inputText.slice(entStart, entEnd) || entity.text;
 
-        elements.push(
-          <span
-            key={`entity-${entity.id}`}
-            onClick={() => setSelectedEntity(entity)}
-            className={`inline-flex items-center space-x-1 px-2 py-0.5 mx-0.5 my-1 rounded-md border text-sm font-medium transition-all cursor-pointer ${style.bg} ${
-              selectedEntity?.id === entity.id ? 'ring-2 ring-indigo-400 font-semibold' : ''
-            }`}
-          >
-            <IconComponent className="w-3.5 h-3.5 opacity-80" />
-            <span>{entity.text}</span>
-            <span className="text-[10px] uppercase font-bold px-1 rounded bg-black/30 opacity-75">
-              {entity.type}
-            </span>
+      elements.push(
+        <span
+          key={`entity-${entity.id || idx}`}
+          onClick={() => setSelectedEntity(entity)}
+          className={`inline-flex items-center align-baseline gap-1 px-1.5 py-0.5 mx-0.5 my-0.5 rounded-md border text-xs sm:text-sm font-medium transition-all cursor-pointer select-text ${style.bg} ${
+            selectedEntity?.id === entity.id ? 'ring-2 ring-indigo-400 font-semibold' : ''
+          }`}
+          title={`${style.label} - Độ tin cậy: ${(entity.confidence * 100).toFixed(0)}%`}
+        >
+          <IconComponent className="w-3.5 h-3.5 opacity-80 shrink-0" />
+          <span>{displayText}</span>
+          <span className="text-[10px] uppercase font-bold px-1 py-0.5 rounded bg-black/40 opacity-80 leading-none">
+            {entity.type}
           </span>
-        );
-        lastIndex = entStart + entity.text.length;
-      }
+        </span>
+      );
+
+      lastIndex = entEnd;
     });
 
+    // Trailing normal text
     if (lastIndex < inputText.length) {
       elements.push(
-        <span key={`text-end`} className="text-slate-300">
+        <span key={`text-end-${lastIndex}`} className="text-slate-200">
           {inputText.slice(lastIndex)}
         </span>
       );
     }
 
-    return <div className="leading-relaxed text-base flex flex-wrap items-center">{elements}</div>;
+    return (
+      <div className="leading-relaxed text-sm sm:text-base text-slate-200 whitespace-pre-wrap font-sans">
+        {elements}
+      </div>
+    );
   };
 
   return (

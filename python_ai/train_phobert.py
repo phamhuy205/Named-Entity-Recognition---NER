@@ -76,8 +76,38 @@ def load_dataset_from_conll(file_path: str):
 def create_sample_training_data():
     """
     Dữ liệu huấn luyện mẫu tiếng Việt (đã qua tiền xử lý tách từ ghép)
+    Bao gồm các mẫu đối sánh phân biệt đa nghĩa chuyên sâu:
+    - Tên người (PER) vs. Tên Quốc gia (LOC) như: Anh, Đức, Pháp, Nga, Mỹ, Ý, Úc, Lào
+    - Danh từ riêng họ tên vs. Từ xưng hô / Quan hệ ngoại giao
     """
     data = [
+        # --- NHÓM 1: CÁC MẪU ĐỐI SÁNH ĐA NGHĨA TÊN NGƯỜI (PER) vs TÊN QUỐC GIA (LOC) ---
+        {
+            # "Hà Anh Đức đi du học tại nước Đức và thăm người thân ở Anh."
+            "tokens": ["Ông", "Hà_Anh_Đức", "sang", "du_học", "tại", "nước", "Đức", "và", "thăm", "người_thân", "ở", "nước", "Anh"],
+            "ner_tags": [label2id["O"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["O"], label2id["O"], label2id["B-LOC"], label2id["O"], label2id["O"], label2id["O"], label2id["O"], label2id["O"], label2id["B-LOC"]]
+        },
+        {
+            # "Anh Nguyễn Văn Pháp và chị Lê Thị Nga ký hợp đồng xuất khẩu sang Pháp và Nga."
+            "tokens": ["Anh", "Nguyễn_Văn_Pháp", "và", "chị", "Lê_Thị_Nga", "ký", "hợp_đồng", "sang", "nước", "Pháp", "và", "Nga"],
+            "ner_tags": [label2id["O"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["O"], label2id["O"], label2id["B-LOC"], label2id["O"], label2id["B-LOC"]]
+        },
+        {
+            # "Bác sĩ Trần Đức Anh làm việc tại Bệnh viện Bạch Mai ở Hà Nội."
+            "tokens": ["Bác_sĩ", "Trần_Đức_Anh", "làm_việc", "tại", "Bệnh_viện", "Bạch_Mai", "ở", "Hà_Nội"],
+            "ner_tags": [label2id["O"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["B-ORG"], label2id["I-ORG"], label2id["O"], label2id["B-LOC"]]
+        },
+        {
+            # "Bà Đặng Thị Mỹ là đại sứ Việt Nam tại Hoa Kỳ và thị trường Mỹ."
+            "tokens": ["Bà", "Đặng_Thị_Mỹ", "là", "đại_sứ", "Việt_Nam", "tại", "Hoa_Kỳ", "và", "thị_trường", "Mỹ"],
+            "ner_tags": [label2id["O"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["B-LOC"], label2id["O"], label2id["B-LOC"], label2id["O"], label2id["O"], label2id["B-LOC"]]
+        },
+        {
+            # "Cục trưởng Cục Quản lý Khám chữa bệnh Hà Anh Đức phát biểu tại Hà Nội."
+            "tokens": ["Cục_trưởng", "Cục", "Quản_lý", "Khám", "chữa", "bệnh", "Hà_Anh_Đức", "phát_biểu", "tại", "Hà_Nội"],
+            "ner_tags": [label2id["O"], label2id["B-ORG"], label2id["I-ORG"], label2id["I-ORG"], label2id["I-ORG"], label2id["I-ORG"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["B-LOC"]]
+        },
+        # --- NHÓM 2: MẪU TIN TỨC CHÍNH TRỊ, KINH TẾ & ĐỊA DANH HÀNH CHÍNH ---
         {
             "tokens": ["Thủ_tướng", "Phạm_Minh_Chính", "thăm", "và", "làm_việc", "tại", "thành_phố", "Đà_Nẵng", "vào", "ngày", "15/08/2026"],
             "ner_tags": [label2id["O"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["O"], label2id["O"], label2id["O"], label2id["B-LOC"], label2id["O"], label2id["B-TIME"], label2id["I-TIME"]]
@@ -91,10 +121,21 @@ def create_sample_training_data():
             "ner_tags": [label2id["O"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["B-MISC"], label2id["I-MISC"], label2id["O"], label2id["B-LOC"], label2id["I-LOC"], label2id["B-TIME"], label2id["I-TIME"]]
         },
         {
-            "tokens": ["Bệnh_viện", "Bạch_Mai", "nằm", "ở", "số", "78", "đường", "Giải_Phóng", "quận", "Đống_Đa", "thành_phố", "Hà_Nội"],
-            "ner_tags": [label2id["B-ORG"], label2id["I-ORG"], label2id["O"], label2id["O"], label2id["B-ADDRESS"], label2id["I-ADDRESS"], label2id["I-ADDRESS"], label2id["I-ADDRESS"], label2id["B-LOC"], label2id["I-LOC"], label2id["O"], label2id["B-LOC"]]
+            "tokens": ["Bệnh_viện", "Bạch_Mai", "nằm", "ở", "số", "78", "đường", "Giải_Phóng", "quận", "Đống_Đa", "Thành_phố", "Hà_Nội"],
+            "ner_tags": [label2id["B-ORG"], label2id["I-ORG"], label2id["O"], label2id["O"], label2id["B-ADDRESS"], label2id["I-ADDRESS"], label2id["I-ADDRESS"], label2id["I-ADDRESS"], label2id["B-LOC"], label2id["I-LOC"], label2id["B-LOC"], label2id["I-LOC"]]
         },
         {
+            # "Chiều 18/8, Thủ tướng Chính phủ Lê Minh Hưng chủ trì Phiên họp Chính phủ tháng 8/2026."
+            "tokens": ["Chiều", "18/8", ",", "Thủ_tướng", "Chính_phủ", "Lê_Minh_Hưng", "chủ_trì", "Phiên_họp", "Chính_phủ", "tháng", "8/2026", "trình", "Quốc_hội", "tại", "Kỳ_họp", "thứ", "2"],
+            "ner_tags": [label2id["B-TIME"], label2id["I-TIME"], label2id["O"], label2id["O"], label2id["B-ORG"], label2id["B-PER"], label2id["O"], label2id["O"], label2id["B-ORG"], label2id["B-TIME"], label2id["I-TIME"], label2id["O"], label2id["B-ORG"], label2id["O"], label2id["B-TIME"], label2id["I-TIME"], label2id["I-TIME"]]
+        },
+        {
+            # "Ủy viên Bộ Chính trị, Bí thư Trung ương Đảng và Ban Bí thư họp chỉ đạo."
+            "tokens": ["Ủy_viên", "Bộ_Chính_trị", ",", "Bí_thư", "Trung_ương", "Đảng", "và", "Ban_Bí_thư", "họp", "chỉ_đạo"],
+            "ner_tags": [label2id["O"], label2id["B-ORG"], label2id["O"], label2id["O"], label2id["B-ORG"], label2id["I-ORG"], label2id["O"], label2id["B-ORG"], label2id["O"], label2id["O"]]
+        },
+        {
+            # "Trường Đại học Bách Khoa Hà Nội công bố điểm chuẩn năm 2026"
             "tokens": ["Trường", "Đại_học", "Bách_Khoa", "Hà_Nội", "công_bố", "điểm", "chuẩn", "năm", "2026"],
             "ner_tags": [label2id["B-ORG"], label2id["I-ORG"], label2id["I-ORG"], label2id["I-ORG"], label2id["O"], label2id["O"], label2id["O"], label2id["B-TIME"], label2id["I-TIME"]]
         }

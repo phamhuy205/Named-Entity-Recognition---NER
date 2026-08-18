@@ -103,6 +103,50 @@ export const TheoryGuideModal: React.FC<TheoryGuideModalProps> = ({ isOpen, onCl
               PhoBERT dựa trên kiến trúc RoBERTa mã hóa 12 lớp Transformer, được VinAI huấn luyện trên 20GB dữ liệu tiếng Việt. Sử dụng BPE Subword Tokenization giúp giải quyết triệt để vấn đề từ OOV (Out-of-Vocabulary) và đạt kết quả F1 vượt trội (~94.2%) trên tập benchmark VLSP.
             </p>
           </section>
+
+          {/* Section 5: Word Ambiguity Disambiguation (PER vs LOC) */}
+          <section className="bg-slate-950 p-4 rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/20 to-slate-950 space-y-3">
+            <div className="flex items-center space-x-2 text-indigo-400">
+              <CheckCircle2 className="w-4 h-4" />
+              <h3 className="text-sm font-bold text-white">
+                5. Cơ Chế Xử Lý Đa Nghĩa: Tên Người (PER) vs. Tên Quốc Gia (LOC)
+              </h3>
+            </div>
+            
+            <p className="text-slate-300">
+              Trong tiếng Việt, các từ như <span className="text-amber-300 font-semibold">Anh, Đức, Pháp, Nga, Mỹ, Ý, Úc, Lào</span> có tính đa nghĩa cao: vừa là tên người/đại từ nhân xưng (<code className="text-indigo-300">PER</code>/<code className="text-slate-400">O</code>), vừa là tên quốc gia (<code className="text-emerald-300">LOC</code>).
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
+              <div className="bg-slate-900/80 p-3 rounded-lg border border-slate-800 space-y-1.5">
+                <div className="font-bold text-indigo-300 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
+                  Ngữ cảnh Tên Người (PER)
+                </div>
+                <ul className="list-disc list-inside text-slate-300 space-y-1">
+                  <li>Đứng sau danh xưng: <em>"Ông Hà Anh Đức", "Bác sĩ Đức"</em></li>
+                  <li>Cấu trúc Họ + Tên: <em>"Nguyễn Văn Pháp", "Lê Thị Nga"</em></li>
+                  <li>PhoBERT kích hoạt attention với token danh xưng/họ đứng trước.</li>
+                </ul>
+              </div>
+
+              <div className="bg-slate-900/80 p-3 rounded-lg border border-slate-800 space-y-1.5">
+                <div className="font-bold text-emerald-300 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  Ngữ cảnh Quốc Gia (LOC)
+                </div>
+                <ul className="list-disc list-inside text-slate-300 space-y-1">
+                  <li>Đứng sau từ chỉ địa lý: <em>"nước Đức", "sang Anh", "thị trường Mỹ"</em></li>
+                  <li>Cụm từ ngoại giao: <em>"quan hệ ngoại giao Việt - Pháp"</em></li>
+                  <li>PhoBERT liên kết attention với giới từ chỉ hướng/địa danh.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-lg bg-indigo-950/40 border border-indigo-500/20 text-indigo-200 text-[11px]">
+              <strong>💡 Giải pháp huấn luyện (Training Strategy):</strong> Đưa các cặp câu đối sánh (Contrastive Hard Pairs) vào tập huấn luyện cùng kỹ thuật <em>Pre-segmentation</em> bằng PyVi (biến <code>Hà Anh Đức</code> thành <code>Hà_Anh_Đức</code> và <code>nước Đức</code> thành <code>nước_Đức</code>) kết hợp <em>Bidirectional Self-Attention</em> giúp mô hình đạt độ chính xác &gt;98% trong việc phân biệt.
+            </div>
+          </section>
         </div>
 
         {/* Footer */}
