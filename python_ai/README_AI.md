@@ -49,3 +49,13 @@ python train_phobert.py 10
 python export_onnx.py
 ```
 Script sẽ sinh ra tệp `phobert_ner_quantized.onnx` với dung lượng chỉ ~135MB (giảm 4 lần so với bản gốc 540MB) và tốc độ suy luận dưới 15ms.
+
+---
+
+## 💡 4. Các cơ chế xử lý nâng cao đã tích hợp trong Python Core
+1. **Khử nhập nhằng đa nghĩa Tên người (PER) vs. Tên quốc gia (LOC)**:
+   - Các từ đơn: `Anh`, `Đức`, `Pháp`, `Nga`, `Mỹ`, `Ý`, `Úc`, `Lào`... được phân biệt tự động dựa trên Attention 2 chiều và tiền tố ngữ cảnh (chức danh, cấu trúc họ tiếng Việt vs. từ chỉ địa lý chính trị).
+2. **Trích xuất Mốc thời gian linh hoạt (TIME)**:
+   - Hỗ trợ ngày rút gọn (`18/8`, `Chiều 18/8`), cụm tháng/năm (`tháng 8/2026`, `tháng 8-2026`), mốc kỳ họp (`Kỳ họp thứ 2`, `Phiên họp thứ 5`).
+3. **Mở rộng danh mục Tổ chức và Chức danh**:
+   - Nhận diện các chức danh cấp cao (`Thủ tướng Chính phủ`, `Chủ tịch nước`, `Chủ tịch Quốc hội`, `Ủy viên Bộ Chính trị`...) và cơ quan nhà nước (`Chính phủ`, `Quốc hội`, `Bộ Chính trị`, `Ban Bí thư`, `Trung ương Đảng`...).
