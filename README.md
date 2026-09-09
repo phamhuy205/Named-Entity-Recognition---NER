@@ -204,31 +204,66 @@ Trong thư mục `python_ai/`:
 
 ---
 
-## 📝 8. Nhật Ký Cập Nhật & Các Cải Tiến Mới Nhất (Changelog & Recent Enhancements)
+## 📚 8. Nguồn Dữ Liệu Gán Nhãn NER Tiếng Việt (Annotated Datasets & Resources)
 
-Hệ thống được cập nhật liên tục các cơ chế nhận dạng nâng cao nhằm giải quyết triệt để các góc khuất ngữ nghĩa phức tạp trong tiếng Việt:
+Để huấn luyện các mô hình nhận diện thực thể như **CRF**, **Bi-LSTM-CRF**, và **PhoBERT**, bạn có thể khai thác các nguồn dữ liệu gán nhãn chuẩn mực sau:
 
-### 🌟 Bản cập nhật: Tối ưu Nhận diện Thời gian, Cơ quan Nhà nước & Khử nhập nhằng PER vs. LOC
+### 1. 🇻🇳 Bộ dữ liệu VLSP (Vietnamese Language and Speech Processing)
+* **VLSP 2016 NER**: Bộ dữ liệu chuẩn mực nhất trong giới nghiên cứu NLP Việt Nam, gồm 4 nhãn thực thể cơ bản theo chuẩn CoNLL: `PER`, `LOC`, `ORG`, `MISC`.
+  * *Nguồn tải*: Trang chính thức [vlsp.org.vn](https://vlsp.org.vn/resources-vlsp2016) hoặc kho mở GitHub cộng đồng `undertheseanlp/vlsp2016`.
+* **VLSP 2018 NER**: Mở rộng từ ngữ cảnh mạng xã hội và báo điện tử, hỗ trợ phân loại phân cấp thực thể chi tiết hơn.
 
-#### 1. Nhận diện Mốc Thời Gian Toàn Diện (`TIME`)
-* **Xử lý ngày ngắn gọn kèm buổi**: Nhận diện chuẩn xác `Chiều 18/8`, `Sáng 15/8`, `18/8`, `18/8/2026`, `ngày 18/8`.
-* **Gom cụm Tháng / Năm có dấu gạch chéo**: Nhận diện trọn vẹn cụm `tháng 8/2026`, `tháng 8-2026`, `tháng 8 năm 2026`, `thg 12/2025` (không bị văng dấu gạch chéo `/2026` ra ngoài).
-* **Mốc sự kiện & kỳ họp chính thức**: Nhận diện chuẩn `Kỳ họp thứ 2`, `Phiên họp thứ 5`, `quý 3/2026`, `thế kỷ XXI`.
+### 2. 🤖 PhoNER_COVID19 (VinAI Research)
+* Bộ dữ liệu NER tiếng Việt quy mô lớn do chính các kỹ sư VinAI Research gán nhãn thủ công với chất lượng rất cao (công bố cùng bài báo PhoBERT).
+* **Quy mô**: Hơn 35,000 thực thể trên 10,027 câu văn bản.
+* **10 Lớp thực thể chuyên sâu**: `PATIENT_ID`, `NAME` (Tên), `AGE`, `GENDER`, `OCCUPATION` (Nghề nghiệp), `LOCATION`, `DATE`, `SYMPTOM` (Triệu chứng), `TRANSPORTATION`, `ORGANIZATION`.
+* *Kho lưu trữ*:
+  * GitHub: [VinAIResearch/PhoNER_COVID19](https://github.com/VinAIResearch/PhoNER_COVID19)
+  * Hugging Face: `datnguyen/phoner_covid19`
 
-#### 2. Mở rộng Danh mục Chức danh Lãnh đạo & Cơ quan Nhà nước (`ORG` & `PER`)
-* **Tiền tố chức danh cấp cao**: Bổ sung `Thủ tướng Chính phủ`, `Phó Thủ tướng Chính phủ`, `Chủ tịch nước`, `Chủ tịch Quốc hội`, `Ủy viên Bộ Chính trị`, `Bí thư Trung ương Đảng`, `Thường trực Ban Bí thư`, `Đại biểu Quốc hội`...
-  * Nhờ đó, tên người đứng sau danh xưng kép (ví dụ: *Thủ tướng Chính phủ* $\rightarrow$ **`Lê Minh Hưng`**) được trích xuất hoàn hảo là `PER`.
-* **Cơ quan, tổ chức trọng điểm**: Tự động nhận diện nhãn `ORG` cho `Chính phủ`, `Quốc hội`, `Bộ Chính trị`, `Ban Bí thư`, `Trung ương Đảng`, `Ủy ban Thường vụ Quốc hội`, `Hội đồng Nhân dân`...
+### 3. 🌐 WikiANN Vietnamese (PAN-X vi)
+* Bộ dữ liệu NER đa ngữ của Google/Hugging Face trích xuất từ Wikipedia tiếng Việt, gồm **40,000 câu** đã gán nhãn sẵn theo chuẩn IOB2 (`PER`, `ORG`, `LOC`).
+* *Tải tự động chỉ với 1 lệnh Python*:
+  ```bash
+  cd python_ai
+  python download_datasets.py --download-wikiann
+  ```
+  *(Script sẽ tự động tải và xuất ra các tệp `wikiann_vi_train.conll`, `wikiann_vi_validation.conll`, `wikiann_vi_test.conll` trong thư mục `python_ai/data/`)*.
 
-#### 3. Khử Nhập Nhằng Đa Nghĩa: Tên Người (PER) vs. Tên Quốc Gia (LOC)
-* **Bài toán**: Các từ như *Anh, Đức, Pháp, Nga, Mỹ, Ý, Úc, Lào* vừa là tên người vừa là tên quốc gia.
-* **Giải pháp áp dụng**:
-  * **Rule-based & Heuristics Priority**: Ưu tiên bắt `PER` qua chức danh/họ tên trước, sau đó chỉ nhận diện `LOC` cho từ đơn khi có từ chỉ địa lý (`nước`, `quốc gia`, `tại`, `sang`, `thị trường`, hoặc liệt kê chuỗi quốc gia).
-  * **Contrastive Training Pairs**: Bổ sung các cặp câu đối sánh vào `train_phobert.py` giúp ma trận Attention của PhoBERT phân biệt chính xác dựa trên ngữ cảnh 2 chiều.
+### 4. 🏥 BKAI Vietnamese BioMed NER (Bách Khoa AI Lab)
+* Bộ dữ liệu NER chuyên sâu cho miền y sinh và sức khỏe tiếng Việt (bệnh, thuốc, giải phẫu, triệu chứng).
+* *Hugging Face*: `bkai-foundation-models/vietnamese-biomed-ner`.
+
+### 5. 🏷️ Tự gán nhãn & Xuất dữ liệu với Studio Gán Nhãn tích hợp
+* Ứng dụng cung cấp sẵn tab **"Studio Gán Nhãn" (Annotation Studio)** tại `http://localhost:3000`:
+  * Hỗ trợ dán văn bản thô, AI tự động gợi ý nhãn sơ bộ.
+  * Tùy chỉnh token, gán nhãn thủ công trực quan.
+  * Bấm nút **"Xuất tệp CoNLL (IOB2)"**, **JSON** hoặc **CSV** để nạp thẳng vào script huấn luyện `train_phobert.py` hoặc mô hình CRF / Bi-LSTM-CRF.
 
 ---
 
-## 📦 9. Đóng gói triển khai Production (Build & Deployment)
+## 📝 9. Nhật Ký Cập Nhật & Các Cải Tiến Mới Nhất (Changelog & Recent Enhancements)
+
+Hệ thống được cập nhật liên tục các cơ chế nhận dạng nâng cao nhằm giải quyết triệt để các góc khuất ngữ nghĩa phức tạp trong tiếng Việt:
+
+### 🌟 Bản cập nhật mới nhất:
+1. **Bổ sung script tải dữ liệu tự động (`download_datasets.py`)**:
+   - Hỗ trợ tải trực tiếp tập dữ liệu WikiANN Vietnamese (40,000 câu) từ Hugging Face về chuẩn CoNLL (`python_ai/data/`).
+   - Cung cấp danh mục nguồn dữ liệu chuẩn mực (VLSP, PhoNER_COVID19, BKAI BioMed NER).
+2. **Nhận diện Mốc Thời Gian Toàn Diện (`TIME`)**:
+   - Xử lý ngày ngắn gọn kèm buổi (`Chiều 18/8`, `Sáng 15/8`, `18/8`, `18/8/2026`, `ngày 18/8`).
+   - Gom cụm Tháng / Năm có dấu gạch chéo (`tháng 8/2026`, `tháng 8-2026`, `tháng 8 năm 2026`).
+   - Mốc sự kiện & kỳ họp chính thức (`Kỳ họp thứ 2`, `Phiên họp thứ 5`, `quý 3/2026`, `thế kỷ XXI`).
+3. **Mở rộng Danh mục Chức danh Lãnh đạo & Cơ quan Nhà nước (`ORG` & `PER`)**:
+   - Tiền tố chức danh cấp cao: Bổ sung `Thủ tướng Chính phủ`, `Phó Thủ tướng Chính phủ`, `Chủ tịch nước`, `Chủ tịch Quốc hội`, `Ủy viên Bộ Chính trị`, `Bí thư Trung ương Đảng`, `Thường trực Ban Bí thư`... Bóc tách chính xác tên người `PER` đứng sau (như `Lê Minh Hưng`).
+   - Cơ quan, tổ chức trọng điểm: Nhận diện `Chính phủ`, `Quốc hội`, `Bộ Chính trị`, `Ban Bí thư`, `Trung ương Đảng`, `Ủy ban Thường vụ Quốc hội`...
+4. **Khử Nhập Nhằng Đa Nghĩa: Tên Người (PER) vs. Tên Quốc Gia (LOC)**:
+   - Cơ chế Attention 2 chiều và thứ tự phân lớp ưu tiên đối với các từ đơn (*Anh, Đức, Pháp, Nga, Mỹ, Ý, Úc, Lào*).
+   - Bổ sung cặp câu đối sánh (*Contrastive Hard Pairs*) vào kịch bản huấn luyện `train_phobert.py`.
+
+---
+
+## 📦 10. Đóng gói triển khai Production (Build & Deployment)
 
 ```bash
 # Biên dịch Frontend & Đóng gói Backend thành Single Bundle
@@ -240,7 +275,7 @@ npm start
 
 ---
 
-## 📜 10. Giấy phép & Thông tin đề tài
+## 📜 11. Giấy phép & Thông tin đề tài
 * **Đề tài:** Nghiên cứu & Xây dựng Hệ thống Nhận dạng Thực thể Tên riêng Tiếng Việt (Vietnamese Named Entity Recognition).
 * **Mô hình cốt lõi:** PhoBERT (VinAI Research) & PyVi Word Segmentation.
 * **Năm thực hiện:** 2026.

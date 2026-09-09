@@ -32,7 +32,25 @@ Hệ thống Node.js/TypeScript Frontend sẽ tự động phát hiện và kế
 
 ---
 
-## 🧠 2. Huấn luyện mô hình PhoBERT mới (Training)
+## 📥 2. Tải các Bộ Dữ Liệu Gán Nhãn Tiếng Việt (Datasets)
+
+Để tải sẵn 40,000 câu gán nhãn tiếng Việt chuẩn IOB2 (`PER`, `ORG`, `LOC`) từ WikiANN Vietnamese:
+```bash
+python download_datasets.py --download-wikiann
+```
+Các tệp dữ liệu huấn luyện CoNLL sẽ được lưu tự động tại `python_ai/data/`:
+* `wikiann_vi_train.conll` (20,000 câu)
+* `wikiann_vi_validation.conll` (10,000 câu)
+* `wikiann_vi_test.conll` (10,000 câu)
+
+Các nguồn dữ liệu chất lượng cao khác:
+* **PhoNER_COVID19 (VinAI Research)**: 10 nhãn thực thể chuyên sâu (GitHub: `VinAIResearch/PhoNER_COVID19` hoặc Hugging Face `datnguyen/phoner_covid19`).
+* **VLSP 2016 / 2018 NER**: Bộ benchmark chuẩn mực quốc gia (tải tại `vlsp.org.vn`).
+* **Studio Gán Nhãn**: Tự gán nhãn và xuất tệp CoNLL tại tab "Studio Gán Nhãn" trên giao diện Web.
+
+---
+
+## 🧠 3. Huấn luyện mô hình PhoBERT mới (Training)
 
 Chạy script huấn luyện với PyTorch & Hugging Face:
 ```bash
@@ -42,7 +60,7 @@ python train_phobert.py 10
 
 ---
 
-## ⚡ 3. Xuất sang ONNX & Lượng tử hóa INT8 (Inference < 15ms)
+## ⚡ 4. Xuất sang ONNX & Lượng tử hóa INT8 (Inference < 15ms)
 
 Để mô hình chạy siêu tốc trên CPU mà không cần GPU:
 ```bash
@@ -52,7 +70,7 @@ Script sẽ sinh ra tệp `phobert_ner_quantized.onnx` với dung lượng chỉ
 
 ---
 
-## 💡 4. Các cơ chế xử lý nâng cao đã tích hợp trong Python Core
+## 💡 5. Các cơ chế xử lý nâng cao đã tích hợp trong Python Core
 1. **Khử nhập nhằng đa nghĩa Tên người (PER) vs. Tên quốc gia (LOC)**:
    - Các từ đơn: `Anh`, `Đức`, `Pháp`, `Nga`, `Mỹ`, `Ý`, `Úc`, `Lào`... được phân biệt tự động dựa trên Attention 2 chiều và tiền tố ngữ cảnh (chức danh, cấu trúc họ tiếng Việt vs. từ chỉ địa lý chính trị).
 2. **Trích xuất Mốc thời gian linh hoạt (TIME)**:

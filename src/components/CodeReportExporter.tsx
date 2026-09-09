@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { FileCode, Download, Copy, Check, BookOpen, FileText, Code2, Sparkles, Zap, Cpu, Server } from 'lucide-react';
+import { FileCode, Download, Copy, Check, BookOpen, FileText, Code2, Sparkles, Zap, Cpu, Server, Database } from 'lucide-react';
 
 export const CodeReportExporter: React.FC = () => {
-  const [activeSubTab, setActiveSubTab] = useState<'train' | 'onnx' | 'server' | 'report'>('train');
+  const [activeSubTab, setActiveSubTab] = useState<'train' | 'onnx' | 'server' | 'datasets' | 'report'>('train');
   const [copied, setCopied] = useState(false);
 
   const trainScript = `# ==============================================================================
@@ -222,6 +222,49 @@ Mục tiêu của đề tài là xây dựng hệ thống **Vietnamese NER Studi
 Hệ thống giải quyết triệt để bài toán nhận dạng thực thể tiếng Việt với độ chính xác cao nhất hiện nay, hoạt động hoàn toàn độc lập không phụ thuộc vào API bên ngoài.
 `;
 
+  const datasetScript = `# ==============================================================================
+# TẢI & CHUẨN BỊ CÁC BỘ DỮ LIỆU GÁN NHÃN NER TIẾNG VIỆT
+# Nguồn: WikiANN Vietnamese, PhoNER_COVID19 (VinAI), VLSP Benchmark
+# ==============================================================================
+
+import os
+import sys
+
+def download_wikiann_vietnamese():
+    """Tải 40,000 câu gán nhãn tiếng Việt từ Hugging Face Datasets"""
+    from datasets import load_dataset
+    print("=" * 60)
+    print("📥 Đang tải WikiANN Vietnamese (PAN-X vi) từ Hugging Face...")
+    print("=" * 60)
+    
+    os.makedirs("data", exist_ok=True)
+    ds = load_dataset("wikiann", "vi")
+    
+    tag_names = ["O", "B-PER", "I-PER", "B-ORG", "I-ORG", "B-LOC", "I-LOC"]
+    
+    for split in ["train", "validation", "test"]:
+        out_file = f"data/wikiann_vi_{split}.conll"
+        print(f"-> Xuất {split} ({len(ds[split])} câu) ra {out_file}...")
+        with open(out_file, "w", encoding="utf-8") as f:
+            for item in ds[split]:
+                for token, tag_id in zip(item["tokens"], item["ner_tags"]):
+                    tag_str = tag_names[tag_id] if tag_id < len(tag_names) else "O"
+                    f.write(f"{token}\\t{tag_str}\\n")
+                f.write("\\n")
+    print("✅ Hoàn tất! Tệp CoNLL sẵn sàng để huấn luyện CRF, Bi-LSTM, hoặc PhoBERT.")
+
+# ==============================================================================
+# DANH MỤC NGUỒN DỮ LIỆU GÁN NHÃN TIẾNG VIỆT CHẤT LƯỢNG CAO:
+# 1. WikiANN Vietnamese: 40,000 câu (PER, ORG, LOC) trên Hugging Face
+# 2. PhoNER_COVID19 (VinAI): 10 nhãn chuyên sâu (GitHub: VinAIResearch/PhoNER_COVID19)
+# 3. VLSP 2016 / 2018 NER: Bộ dữ liệu chuẩn đánh giá học thuật tại Việt Nam (vlsp.org.vn)
+# 4. BKAI BioMed NER: Bộ dữ liệu thực thể y tế (Hugging Face)
+# ==============================================================================
+
+if __name__ == "__main__":
+    download_wikiann_vietnamese()
+`;
+
   const getCurrentContent = () => {
     switch (activeSubTab) {
       case 'train':
@@ -230,6 +273,8 @@ Hệ thống giải quyết triệt để bài toán nhận dạng thực thể 
         return { filename: 'export_onnx.py', content: onnxScript, title: 'Mã Nguồn Xuất ONNX & Lượng Tử Hóa INT8 (< 15ms)' };
       case 'server':
         return { filename: 'inference_server.py', content: serverScript, title: 'Python FastAPI Microservice (AI Core Engine)' };
+      case 'datasets':
+        return { filename: 'download_datasets.py', content: datasetScript, title: 'Tải & Chuẩn Bị Dữ Liệu Gán Nhãn (WikiANN, PhoNER, VLSP)' };
       case 'report':
         return { filename: 'Bao_Cao_De_Tai_PhoBERT_NER.md', content: reportDraft, title: 'Bản Thảo Báo Cáo Kỹ Thuật Đồ Án' };
     }
@@ -263,7 +308,7 @@ Hệ thống giải quyết triệt để bài toán nhận dạng thực thể 
               <h2 className="text-lg font-bold text-white">Xuất Mã Nguồn Python AI Core & Báo Cáo Kỹ Thuật</h2>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Tải đầy đủ bộ mã nguồn Python độc lập (`train_phobert.py`, `export_onnx.py`, `inference_server.py`) và khung báo cáo đồ án hoàn chỉnh.
+              Tải đầy đủ bộ mã nguồn Python độc lập (`train_phobert.py`, `export_onnx.py`, `inference_server.py`, `download_datasets.py`) và khung báo cáo đồ án hoàn chỉnh.
             </p>
           </div>
 
@@ -305,6 +350,18 @@ Hệ thống giải quyết triệt để bài toán nhận dạng thực thể 
             </button>
 
             <button
+              onClick={() => setActiveSubTab('datasets')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 ${
+                activeSubTab === 'datasets'
+                  ? 'bg-amber-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Database className="w-3.5 h-3.5" />
+              <span>4. Tải Dữ Liệu (Datasets)</span>
+            </button>
+
+            <button
               onClick={() => setActiveSubTab('report')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 ${
                 activeSubTab === 'report'
@@ -313,7 +370,7 @@ Hệ thống giải quyết triệt để bài toán nhận dạng thực thể 
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>4. Báo Cáo Kỹ Thuật</span>
+              <span>5. Báo Cáo Kỹ Thuật</span>
             </button>
           </div>
         </div>
