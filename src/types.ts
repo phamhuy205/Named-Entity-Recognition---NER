@@ -1,6 +1,6 @@
 export type EntityType = 'PER' | 'ORG' | 'LOC' | 'ADDRESS' | 'TIME' | 'MISC';
 
-export type ModelType = 'phobert';
+export type ModelType = 'phobert' | 'bilstm_crf' | 'crf' | 'custom_hybrid';
 
 export interface Entity {
   id: string;
@@ -43,6 +43,8 @@ export interface ModelMetrics {
   latencyMs: number;
   parameters: string;
   memoryUsage: string;
+  architecture?: string;
+  description?: string;
   entityScores: Record<EntityType, { precision: number; recall: number; f1: number }>;
   strengths: string[];
   weaknesses: string[];
@@ -59,6 +61,8 @@ export interface BenchmarkData {
   testSetSize: number;
   updatedAt: string;
 }
+
+export type BenchmarkMetrics = BenchmarkData;
 
 export interface DatasetItem {
   id: string;

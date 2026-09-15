@@ -50,6 +50,40 @@ async function startServer() {
     }
   });
 
+  // Compare All 4 Models Simultaneously (CRF, Bi-LSTM-CRF, PhoBERT, Custom Hybrid)
+  app.post('/api/ner/compare-all', async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text || typeof text !== 'string') {
+        res.status(400).json({ error: 'Text prompt is required.' });
+        return;
+      }
+
+      const models: ('phobert' | 'bilstm_crf' | 'crf' | 'custom_hybrid')[] = [
+        'custom_hybrid',
+        'phobert',
+        'bilstm_crf',
+        'crf',
+      ];
+      const results = await Promise.all(models.map((m) => runNERPipeline(text, m)));
+
+      res.json({
+        text,
+        results: {
+          custom_hybrid: results[0],
+          phobert: results[1],
+          bilstm_crf: results[2],
+          crf: results[3],
+        },
+      });
+    } catch (error: any) {
+      console.error('Error in /api/ner/compare-all:', error);
+      res.status(500).json({
+        error: error.message || 'Error comparing NER models.',
+      });
+    }
+  });
+
   // Benchmark Metrics (CRF vs Bi-LSTM-CRF vs PhoBERT vs Gemini)
   app.get('/api/ner/benchmark', (req, res) => {
     try {
