@@ -1,176 +1,211 @@
-# 🇻🇳 Vietnamese NER Studio — Hệ Thống Nhận Dạng Thực Thể Tiếng Việt (Hybrid Python & TypeScript)
+# Vietnamese NER Studio
 
-> **Hệ thống nghiên cứu, huấn luyện và nhận dạng thực thể tên riêng (Named Entity Recognition - NER) chuyên sâu cho tiếng Việt với Kiến trúc Hybrid: Lõi Trí tuệ Nhân tạo bằng Python (PhoBERT Transformer + ONNX Runtime) và Giao diện Quản trị/Trực quan hóa bằng TypeScript (React 19 + Express Gateway).**
+Ứng dụng web **Nhận dạng thực thể có tên (Named Entity Recognition - NER)** cho tiếng Việt, kèm hệ thống so sánh **4 mô hình thật**: CRF, Bi-LSTM-CRF, PhoBERT và PhoBERT + tầng luật chuyên gia. Kiến trúc gồm giao diện React/TypeScript, gateway Express và Python microservice phục vụ mô hình.
 
----
+> **Mọi con số F1 trong giao diện đều là số đo thật.** Chúng được sinh ra bởi `python_ai/evaluate_all.py`, ghi vào `python_ai/results/benchmark.json`, và gateway chỉ đọc file đó. Nếu chưa chạy đánh giá, giao diện hiển thị *"chưa đo"* chứ không hiển thị số bịa.
 
-## 📌 1. Giới thiệu tổng quan (Overview)
+## 1. NER là gì?
 
-**Vietnamese NER Studio** là một nền tảng toàn diện phục vụ học tập, nghiên cứu và triển khai bài toán **Nhận dạng thực thể tên riêng (Named Entity Recognition - NER)** trong Xử lý ngôn ngữ tự nhiên (NLP) tiếng Việt.
+NER nhận đầu vào là câu hoặc đoạn văn bản và xác định các cụm từ thuộc những nhóm thực thể đã định nghĩa.
 
-Hệ thống được thiết kế theo mô hình **Hybrid Architecture** chuẩn công nghiệp:
-1. **Lõi Trí Tuệ Nhân Tạo (Python AI Core)**: Đảm nhiệm tiền xử lý từ ghép tiếng Việt (`pyvi`), huấn luyện mô hình học sâu **PhoBERT-base-v2 (VinAI)**, xuất và lượng tử hóa mô hình sang **ONNX INT8** cho tốc độ suy luận siêu tốc (< 15ms), phục vụ qua **FastAPI Microservice**.
-2. **Giao diện & Cổng điều phối (TypeScript Fullstack)**: Ứng dụng **React 19**, **Tailwind CSS**, **Node.js/Express** cung cấp bộ công cụ gán nhãn dữ liệu chuẩn IOB2, ma trận nhầm lẫn (Confusion Matrix), phòng lab giả lập huấn luyện và bộ xuất mã nguồn báo cáo kỹ thuật.
-3. **Độc lập 100% (Offline-First)**: Mô hình hoạt động hoàn toàn cục bộ, không bắt buộc phụ thuộc vào bất kỳ API bên thứ ba nào (như Gemini hay OpenAI).
+Cần phân biệt hai lớp nhãn:
 
-Hệ thống hỗ trợ trích xuất 6 nhóm thực thể ngữ cảnh:
-* 👤 **PER (Person)**: Tên người, nhân vật, danh nhân (*ví dụ: "Phạm Minh Chính", "Nguyễn Du"*).
-* 🏢 **ORG (Organization)**: Tên tổ chức, tập đoàn, cơ quan, trường học (*ví dụ: "Bộ Y tế", "VinFast", "Đại học Quốc gia"*).
-* 📍 **LOC (Location)**: Tỉnh thành, quốc gia, địa danh tự nhiên (*ví dụ: "Đà Nẵng", "Hà Nội", "sông Hương"*).
-* 🏠 **ADDRESS (Address)**: Địa chỉ số nhà, đường phố, thôn xóm (*ví dụ: "số 14 đường Lê Lợi, Quận 1"*).
-* ⏰ **TIME (Time)**: Ngày tháng, năm, mốc thời gian (*ví dụ: "ngày 15/08/2026", "thế kỷ XXI"*).
-* 🏷️ **MISC (Miscellaneous)**: Sự kiện, giải thưởng, tên dự án, đạo luật (*ví dụ: "Olympic 2026", "Hiệp định EVFTA"*).
+- **Lược đồ huấn luyện (7 nhãn IOB2)** — đây là thứ được đo F1 và so sánh giữa 4 mô hình:
+  `O`, `B/I-PER`, `B/I-ORG`, `B/I-LOC`. Cả bốn mô hình dùng chung lược đồ này.
+- **Nhãn bổ sung của tầng luật** — `TIME` và `ADDRESS` chỉ do tầng quy tắc của mô hình hybrid sinh ra, không có trong dữ liệu vàng nên **không tính vào F1 so sánh**.
 
----
+Danh sách nhãn mà giao diện hỗ trợ hiển thị:
 
-## 🏗️ 2. Kiến trúc Hệ thống Hybrid (System Architecture)
+| Nhãn | Ý nghĩa | Ví dụ |
+| --- | --- | --- |
+| `PER` | Người | `Nguyễn Văn An` |
+| `ORG` | Tổ chức/cơ quan/doanh nghiệp | `Bộ Y tế`, `Viettel` |
+| `LOC` | Địa danh/quốc gia | `Hà Nội`, `Việt Nam` |
+| `ADDRESS` | Địa chỉ cụ thể | `số 78 đường Giải Phóng` |
+| `TIME` | Thời gian | `15/08/2026`, `tháng 8/2026` |
+| `MISC` | Thực thể khác | sự kiện, giải thưởng, tác phẩm... |
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│              GIAO DIỆN & HỆ THỐNG QUẢN LÝ (TypeScript Web)              │
-│                                                                         │
-│  - React 19 + Tailwind CSS + Lucide Icons + Recharts + Motion           │
-│  - Node.js Express Gateway (Port 3000)                                  │
-│  - Studio Gán nhãn dữ liệu IOB2, Confusion Matrix, Lab Huấn luyện       │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     │ REST API (JSON /predict)
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                 LÕI TRÍ TUỆ NHÂN TẠO (Python AI Core)                   │
-│                                                                         │
-│  - Mô hình nền tảng: vinai/phobert-base-v2 (VinAI 135M Parameters)      │
-│  - Tiền xử lý từ ghép Tiếng Việt: Thư viện PyVi (ViTokenizer)           │
-│  - Tăng tốc suy luận: ONNX Runtime + Lượng tử hóa INT8 (Latency < 15ms) │
-│  - Microservice Service: Python FastAPI / Uvicorn (Port 8000)           │
-│  - Scripts: Huấn luyện (PyTorch), Xuất ONNX, Đánh giá SeqEval          │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+Kết quả gồm danh sách thực thể với vị trí ký tự, nhãn, độ tin cậy và danh sách token theo chuẩn **IOB2**:
 
----
+- `B-X`: token đầu tiên của thực thể loại `X`;
+- `I-X`: token tiếp theo của cùng thực thể;
+- `O`: không thuộc thực thể.
 
-## ✨ 3. Các tính năng chính (Key Features)
+Ví dụ, `Nguyễn Văn An` có thể được gán `B-PER I-PER I-PER`.
 
-### 🎯 1. Thử nghiệm trực quan thời gian thực (Live Interactive Testing)
-* Nhập trực tiếp văn bản tùy ý hoặc lựa chọn các bộ mẫu tin tức tiếng Việt (*Thời sự, Kinh tế, Lịch sử, Khoa học Công nghệ*).
-* Highlight màu sắc trực quan theo từng lớp thực thể kèm mức độ tin cậy (Confidence score).
-* Bảng tra cứu token chi tiết theo chuẩn định dạng gán nhãn chuỗi quốc tế **IOB2 (B-PER, I-PER, B-LOC, ...)** kèm từ loại (POS Tag).
-* Theo dõi độ trễ thực thi (Latency in ms) và lõi mô hình đang xử lý (Python ONNX Core vs. Built-in Engine).
+## 2. Thuật toán nhận dạng
 
-### 📊 2. Đánh giá & So sánh mô hình (Benchmark & Confusion Matrix)
-* Đánh giá chi tiết các chỉ số: **Precision**, **Recall**, **F1-Score** theo từng lớp thực thể trên tập kiểm thử **VLSP Benchmark**.
-* Trực quan hóa **Ma trận nhầm lẫn (Confusion Matrix)** giúp phân tích các trường hợp mô hình nhầm lẫn giữa các nhãn (ví dụ: LOC vs. ADDRESS, ORG vs. PER).
+### 2.1. Thuật toán PhoBERT Token Classification
 
-### 🏷️ 3. Studio Gán nhãn dữ liệu (Data Annotation Studio)
-* Công cụ gán nhãn từ ngữ tương tác nhanh dành cho nghiên cứu NLP.
-* Hỗ trợ tự động nhận diện nhãn sơ bộ và chỉnh sửa thủ công từng token.
-* Xuất tập dữ liệu gán nhãn ra định dạng chuẩn **CoNLL-2003 (IOB2)**, **JSON** hoặc **CSV**.
+Khi Python Core được kết nối, bài toán được xử lý như một bài toán phân loại nhãn cho từng token:
 
-### 🧪 4. Phòng thí nghiệm mô phỏng huấn luyện (Training Lab)
-* Điều chỉnh các siêu tham số: *Epochs, Batch size, Learning rate, Dropout, Hidden dimensions*.
-* Theo dõi đường cong học tập thời gian thực (*Training Loss, Validation Loss, F1 Score curve*).
-
-### 📑 5. Bộ xuất mã nguồn Python & Báo cáo kỹ thuật (Code & Report Exporter)
-* Cung cấp sẵn 3 tệp mã nguồn Python độc lập:
-  1. `train_phobert.py`: Huấn luyện mô hình PhoBERT với PyTorch & Hugging Face.
-  2. `export_onnx.py`: Chuyển đổi và lượng tử hóa INT8 với ONNX Runtime.
-  3. `inference_server.py`: Microservice FastAPI phục vụ dự đoán thời gian thực.
-* Khung báo cáo kỹ thuật (Technical Report) đầy đủ mục tiêu, kiến trúc, kết quả thực nghiệm chuẩn đồ án môn học.
-
----
-
-## 🛠️ 4. Công nghệ & Ngôn ngữ sử dụng (Tech Stack)
-
-| Thành phần | Công nghệ / Thư viện | Vai trò |
-|---|---|---|
-| **Lõi AI (Python)** | `Python 3.9+`, `PyTorch`, `Transformers` | Huấn luyện mô hình học sâu PhoBERT (VinAI) |
-| **Tiền xử lý tiếng Việt** | `pyvi` (ViTokenizer), `regex` | Tách từ ghép và chuẩn hóa ngữ nghĩa tiếng Việt |
-| **Tối ưu tốc độ AI** | `onnxruntime`, `onnxruntime-tools` | Chạy suy luận ONNX và lượng tử hóa INT8 (< 15ms) |
-| **Python Service API** | `FastAPI`, `Uvicorn`, `Pydantic` | Cung cấp RESTful Microservice tại Port 8000 |
-| **Đánh giá NLP** | `seqeval`, `scikit-learn`, `numpy` | Tính toán Precision, Recall, F1 theo chuẩn IOB2 |
-| **Giao diện Web** | `React 19`, `TypeScript 5.8`, `Tailwind CSS v4` | Xây dựng giao diện đồ họa trực quan, hiện đại |
-| **Web Server Gateway** | `Node.js`, `Express 4.21`, `TSX`, `esbuild` | Cổng API trung gian kết nối Lõi Python và Client |
-| **Đồ thị & Hoạt ảnh** | `Recharts`, `Motion` (Framer Motion), `Lucide React` | Biểu đồ huấn luyện, Confusion matrix và icon |
-
----
-
-## 📂 5. Cấu trúc thư mục dự án (Project Structure)
-
-```
-├── python_ai/                        # 🧠 LÕI TRÍ TUỆ NHÂN TẠO (PYTHON AI CORE)
-│   ├── requirements.txt              # Thư viện Python (torch, transformers, pyvi, onnxruntime, fastapi, ...)
-│   ├── README_AI.md                  # Hướng dẫn chi tiết riêng cho Lõi Python
-│   ├── vietnamese_segmenter.py       # Module tách từ ghép tiếng Việt (PyVi) & tokenizer
-│   ├── train_phobert.py              # Script huấn luyện PhoBERT (PyTorch & Hugging Face)
-│   ├── export_onnx.py                # Script xuất mô hình sang ONNX & lượng tử hóa INT8
-│   └── inference_server.py           # FastAPI Microservice phục vụ dự đoán NER (Port 8000)
-│
-├── server/                           # ⚙️ BACKEND GATEWAY (Node.js / Express)
-│   ├── nerEngine.ts                  # Engine kết nối Python Core & Fallback Subword Rule Engine
-│   ├── geminiNER.ts                  # Module mở rộng phân tích nâng cao (tùy chọn)
-│   └── sampleDatasets.ts             # Bộ dữ liệu mẫu tiếng Việt (Thời sự, Kinh tế, Lịch sử, ...)
-│
-├── src/                              # 💻 GIAO DIỆN CLIENT (React + TypeScript)
-│   ├── main.tsx                      # Entry point React DOM
-│   ├── App.tsx                       # Component gốc & Điều hướng Tab
-│   ├── index.css                     # Tailwind CSS Theme & Styling
-│   ├── types.ts                      # Định nghĩa TypeScript Interfaces (NEREntity, Benchmark, ...)
-│   └── components/                   # Các Module giao diện chức năng
-│       ├── Navbar.tsx                # Header & Trạng thái kết nối Lõi Python AI
-│       ├── LiveTester.tsx            # Trình thử nghiệm NER thời gian thực
-│       ├── ModelComparison.tsx       # Bảng so sánh mô hình & Confusion Matrix
-│       ├── AnnotationStudio.tsx      # Studio gán nhãn IOB2 & xuất tệp CoNLL/JSON/CSV
-│       ├── TrainingLab.tsx           # Phòng thí nghiệm mô phỏng huấn luyện
-│       ├── CodeReportExporter.tsx    # Xuất mã nguồn Python & Báo cáo kỹ thuật
-│       └── TheoryGuideModal.tsx      # Hộp thoại lý thuyết PhoBERT & BPE
-│
-├── server.ts                         # Entry point Express Server (Port 3000) & Vite Middleware
-├── package.json                      # Cấu hình dự án Node.js
-├── vite.config.ts                    # Cấu hình Vite & Tailwind CSS
-├── tsconfig.json                     # Cấu hình TypeScript
-└── README.md                         # Tài liệu hướng dẫn toàn diện dự án
+```text
+Văn bản gốc
+  -> tách từ tiếng Việt bằng PyVi
+  -> PhoBERT tokenizer (BPE/subword)
+  -> Transformer PhoBERT
+  -> logits cho 7 nhãn IOB2
+  -> chọn nhãn có xác suất cao nhất
+  -> ghép token thành thực thể và trả về vị trí ký tự
 ```
 
----
+Các bước chính trong `python_ai/train_phobert.py` và `python_ai/inference_server.py`:
 
-## 🚀 6. Hướng dẫn cài đặt và Chạy ứng dụng (Setup & Running)
+1. **Chuẩn hóa và tách từ**: `ViTokenizer` nối các âm tiết thuộc cùng một từ ghép bằng dấu gạch dưới, ví dụ `Thủ tướng` thành `Thủ_tướng`. Nếu chưa cài PyVi, chương trình dùng cách tách khoảng trắng đơn giản.
+2. **Mã hóa subword**: `AutoTokenizer` của `vinai/phobert-base-v2` biến các từ thành dãy ID. Một từ có thể được tách thành nhiều subword để mô hình xử lý từ hiếm và từ ngoài từ điển.
+3. **Mô hình Transformer**: PhoBERT dùng self-attention hai chiều để lấy ngữ cảnh bên trái và bên phải của token. Lớp `AutoModelForTokenClassification` biến biểu diễn ẩn thành điểm số cho 7 nhãn: `O` cùng cặp `B/I` của ba loại thực thể `PER`, `ORG`, `LOC`.
+4. **Suy luận**: với mỗi vị trí, chọn nhãn có logit lớn nhất. Các token liên tiếp có nhãn cùng loại được gom thành một entity; kết quả lưu `text`, `type`, `start`, `end`, `confidence` và `explanation`.
+5. **Đánh giá**: dự đoán và nhãn thật được đổi về chuỗi IOB2 rồi tính F1 bằng `seqeval`. Các vị trí đặc biệt như `<s>`, `</s>` và `<pad>` mang nhãn `-100` để bị bỏ qua khi tính loss và metric.
 
-### 📋 Yêu cầu môi trường
-* **Python**: Phiên bản `3.9` trở lên.
-* **Node.js**: Phiên bản `18.0.0` trở lên (Khuyến nghị Node.js 20 hoặc 22).
-* **Package Manager**: `pip` (Python) và `npm` (Node.js).
+### 2.2. Engine fallback khi không có Python
 
----
+Gateway không dừng khi Python Core không phản hồi. `server/nerEngine.ts` dùng pipeline luật nội bộ:
 
-### 🔹 Cách 1: Chạy toàn bộ hệ thống (Python AI Core + Web TypeScript)
+1. Tách token bằng khoảng trắng và tách dấu câu.
+2. Ưu tiên tìm tên người sau chức danh hoặc theo mẫu họ Việt Nam.
+3. Tìm các biểu thức thời gian như ngày/tháng/năm, quý, thế kỷ và kỳ họp.
+4. Tìm tổ chức theo tiền tố (`Bộ`, `Cục`, `Trường`, `Bệnh viện`...) và danh sách tổ chức đã biết.
+5. Tìm địa danh theo danh sách tỉnh/thành/quốc gia và ngữ cảnh hành chính.
+6. Tìm địa chỉ theo mẫu số nhà, đường, phố, ngõ hoặc ngách.
+7. Loại bỏ các span chồng lấn, sắp xếp theo vị trí và dựng lại nhãn IOB2.
 
-#### Bước 1: Khởi chạy Lõi AI Python (Port 8000)
-Mở một cửa sổ Terminal:
+Nhánh fallback có tính quyết định và chạy cục bộ nhanh, nhưng không có khả năng hiểu ngữ cảnh rộng như mô hình Transformer. Vì vậy, `confidence` của fallback nên được xem là điểm ước lượng theo luật, không phải xác suất được hiệu chuẩn.
+
+## 3. Chức năng trên giao diện
+
+Ứng dụng có năm khu vực chính:
+
+1. **Thử nghiệm**: nhập văn bản, chọn mẫu tiếng Việt, gọi pipeline NER và xem kết quả dưới dạng tô sáng, bảng token hoặc JSON. Có hiển thị engine đang trả kết quả, độ trễ và độ tin cậy.
+2. **So sánh mô hình**: hiển thị Precision, Recall, F1, biểu đồ theo loại thực thể và confusion matrix, đọc từ `GET /api/ner/benchmark`. Nếu một mô hình chưa được đo, dòng đó hiển thị *"chưa đo"* thay vì điểm số.
+3. **Gán nhãn dữ liệu**: chọn dữ liệu mẫu, tách văn bản thành token, chọn token để gán nhãn IOB2, tự động gán nhãn qua API và tải kết quả dạng CoNLL.
+4. **Phòng huấn luyện**: đọc đường cong Loss/F1 **thật** mà mỗi script huấn luyện ghi lại cạnh trọng số (`models/*/metadata.json`, `trainer_state.json`). Không có dữ liệu mô phỏng.
+5. **Mã nguồn & báo cáo**: xem/copy các đoạn mã Python mẫu cho huấn luyện PhoBERT, xuất ONNX, FastAPI và bản nháp báo cáo kỹ thuật.
+
+## 4. Kiến trúc và luồng xử lý
+
+```text
+Browser (React + TypeScript)
+          |
+          | /api/ner/extract, /api/ner/compare-all, /api/ner/benchmark
+          v
+Express gateway + Vite (mặc định :3000)
+          |
+          | PYTHON_AI_URL/predict  (mặc định http://127.0.0.1:8000)
+          v
+Python FastAPI NER Core (:8000)
+          |
+          +-- model_registry.py
+          |     +-- crf_model.CRFNER            -> models/crf/model.crfsuite
+          |     +-- bilstm_model.BiLSTMCRFNER  -> models/bilstm_crf/model.pt
+          |     +-- phobert_model.PhoBertTagger -> saved_custom_hybrid_ner/
+          |     +-- phobert_model.CustomHybridTagger
+          |           (cùng checkpoint + custom_hybrid_model.CustomVietnameseNER)
+          |
+          +-- vietnamese_segmenter.py  (PyVi ViTokenizer)
+          +-- ner_common.py            (nhãn, tách span, metrics)
+```
+
+Mô hình chưa được huấn luyện trả về HTTP 503 kèm lệnh cần chạy, thay vì trả kết quả của mô hình khác. Chỉ khi Python Core **không phản hồi** mới dùng engine luật TypeScript, và kết quả đó được đánh dấu `isPythonCoreConnected: false`.
+
+### Pipeline trích xuất
+
+Khi gọi `POST /api/ner/extract`, gateway xử lý theo thứ tự:
+
+1. Gọi Python service tại `PYTHON_AI_URL` cho **đúng mô hình đã chọn** (thời gian chờ 15 s).
+2. Nếu mô hình chưa train, service trả 503 và gateway báo lỗi kèm lệnh huấn luyện.
+3. Nếu Python service **không phản hồi**, mới dùng engine luật nội bộ trong `server/nerEngine.ts`, đồng thời bật cờ `isPythonCoreConnected: false`.
+4. Endpoint `/api/ner/compare-all` gọi cả bốn mô hình song song bằng `Promise.allSettled`, nên mô hình nào lỗi thì báo riêng mô hình đó thay vì làm hỏng cả bảng.
+4. Nếu có `GEMINI_API_KEY` và fallback nội bộ không tìm thấy thực thể, gateway có thể thử Gemini.
+
+Vì vậy, ứng dụng web vẫn chạy được khi Python Core tắt. Trạng thái thực tế được trả về ở `GET /api/ai-engine/status`.
+
+## 5. Cấu trúc thư mục
+
+```text
+.
+├── src/
+│   ├── App.tsx                  # Điều hướng năm khu vực trên giao diện
+│   ├── types.ts                 # Kiểu Entity, Token, NERResult, benchmark...
+│   └── components/
+│       ├── LiveTester.tsx       # Thử NER trực tiếp
+│       ├── ModelComparison.tsx  # Chỉ số và confusion matrix
+│       ├── AnnotationStudio.tsx # Gán nhãn IOB2/CoNLL
+│       ├── TrainingLab.tsx      # Mô phỏng các epoch huấn luyện
+│       ├── Navbar.tsx
+│       ├── CodeReportExporter.tsx
+│       └── TheoryGuideModal.tsx
+├── server.ts                    # Express API và Vite middleware
+├── server/
+│   ├── nerEngine.ts             # Python client và fallback rule-based
+│   ├── geminiNER.ts             # Tích hợp Gemini tùy chọn
+│   └── sampleDatasets.ts        # Dữ liệu mẫu cho Annotation Studio
+├── python_ai/
+│   ├── inference_server.py      # FastAPI service :8000
+│   ├── vietnamese_segmenter.py  # Tách từ tiếng Việt
+│   ├── train_phobert.py         # Pipeline huấn luyện mẫu
+│   ├── export_onnx.py           # Xuất và lượng tử hóa ONNX
+│   └── requirements.txt
+├── package.json
+├── vite.config.ts
+└── README.md
+```
+
+### Các file quan trọng của phần huấn luyện và đánh giá
+
+| File | Vai trò |
+| --- | --- |
+| `python_ai/ner_common.py` | Lược đồ nhãn 7 lớp, đọc dữ liệu, tách span, hàm `compute_metrics()` dùng chung cho cả 4 mô hình |
+| `python_ai/crf_model.py` | Huấn luyện + chấm điểm CRF (sklearn-crfsuite) |
+| `python_ai/bilstm_model.py` | Huấn luyện + chấm điểm Bi-LSTM-CRF (PyTorch) |
+| `python_ai/phobert_model.py` | Bọc checkpoint PhoBERT: bản neural thuần và bản hybrid |
+| `python_ai/model_registry.py` | Điểm vào duy nhất để nạp và gọi 4 mô hình |
+| `python_ai/evaluate_all.py` | Chấm cả 4 mô hình trên cùng tập test, ghi `results/benchmark.json` |
+| `python_ai/make_report.py` | Sinh bảng Markdown cho README và báo cáo từ `benchmark.json` |
+| `python_ai/inference_server.py` | FastAPI phục vụ `/predict`, `/models`, `/benchmark` |
+| `python_ai/run_all_training.ps1` | Chạy trọn: train CRF → train BiLSTM → đánh giá cả 4 |
+
+## 5.1. Kết quả đo được
+
+Bảng dưới đây được sinh tự động bởi `python_ai/make_report.py --write` từ `python_ai/results/benchmark.json`. Chạy lại `python evaluate_all.py --test-set both` để cập nhật.
+
+<!-- BENCHMARK:START -->
+_(chạy `cd python_ai && python evaluate_all.py --test-set both` để sinh bảng)_
+<!-- BENCHMARK:END -->
+
+## 6. Công nghệ sử dụng
+
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Recharts, Lucide React và Motion.
+- **Gateway**: Node.js, Express, `tsx`, esbuild.
+- **Python Core**: FastAPI, Uvicorn, PyTorch, Hugging Face Transformers, PyVi, NumPy và ONNX Runtime.
+- **Bốn mô hình được so sánh**:
+  | Mô hình | Thư viện | Script huấn luyện |
+  | --- | --- | --- |
+  | CRF (L-BFGS) | `sklearn-crfsuite` | `python_ai/crf_model.py` |
+  | Bi-LSTM + CRF | `torch` | `python_ai/bilstm_model.py` |
+  | PhoBERT-base-v2 | `transformers` | `python_ai/train_phobert.py` |
+  | PhoBERT + tầng luật | `transformers` + `custom_hybrid_model.py` | dùng chung checkpoint PhoBERT |
+
+  Cả bốn mô hình dùng chung một lựa chọn lược đồ nhãn 7 lớp và cùng một hàm chấm điểm `compute_metrics()` trong `python_ai/ner_common.py`.
+
+## 7. Cài đặt và chạy
+
+### Yêu cầu
+
+- Node.js 18 trở lên, khuyến nghị Node.js 20+;
+- npm;
+- Python 3.9 trở lên và pip nếu muốn chạy Python Core;
+- RAM/CPU phù hợp nếu cài PyTorch và tải PhoBERT lần đầu.
+
+### Chạy giao diện và gateway
+
+Tại thư mục gốc:
+
 ```bash
-# 1. Di chuyển vào thư mục Python
-cd python_ai
-
-# 2. Cài đặt các thư viện AI cần thiết
-pip install -r requirements.txt
-
-# 3. Khởi động Microservice FastAPI
-python inference_server.py
-```
-*Lõi AI sẽ khởi chạy tại `http://127.0.0.1:8000` (Kiểm tra trạng thái tại `http://127.0.0.1:8000/health`).*
-
----
-
-#### Bước 2: Khởi chạy Giao diện Web TypeScript (Port 3000)
-Mở một cửa sổ Terminal thứ hai:
-```bash
-# 1. Đảm bảo đứng tại thư mục gốc dự án (chứa package.json)
 npm install
-
-# 2. Khởi chạy Development Server
 npm run dev
 ```
-*Mở trình duyệt và truy cập: **`http://localhost:3000`**.*
 
-> 💡 **Cơ chế tự thích ứng (Auto-Fallback)**: Nếu Lõi Python chưa được bật, hệ thống Web vẫn hoạt động trơn tru 100% nhờ Engine Rule-based & Subword Tokenizer tích hợp sẵn mà không bị lỗi.
+Mở `http://localhost:3000`.
 
 ---
 
@@ -279,14 +314,12 @@ Hệ thống được cập nhật liên tục các cơ chế nhận dạng nân
 ## 📦 10. Đóng gói triển khai Production (Build & Deployment)
 
 ```bash
-# Biên dịch Frontend & Đóng gói Backend thành Single Bundle
-npm run build
-
-# Chạy phiên bản Production
-npm start
+npm run lint   # kiểm tra TypeScript, không phát sinh file build
+npm run build  # build frontend và bundle server vào dist/
+npm start      # chạy bundle production sau khi build
 ```
 
----
+### Build ứng dụng desktop Windows
 
 ## 📜 11. Giấy phép & Thông tin đề tài
 * **Đề tài:** Nghiên cứu & Xây dựng Hệ thống Nhận dạng Thực thể Tên riêng Tiếng Việt (Vietnamese Named Entity Recognition).

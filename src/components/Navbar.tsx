@@ -19,7 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   return (
     <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 shadow-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Title */}
           <div className="flex items-center space-x-3">
@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Navigation Tabs */}
-          <nav className="hidden md:flex items-center space-x-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
+          <nav className="hidden xl:flex items-center space-x-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
             <button
               onClick={() => setActiveTab('test')}
               className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
@@ -119,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile Navigation Bar */}
-      <div className="md:hidden flex items-center justify-around bg-slate-950 p-2 border-t border-slate-800 text-xs">
+      <div className="xl:hidden flex items-center justify-around bg-slate-950 p-2 border-t border-slate-800 text-xs">
         <button
           onClick={() => setActiveTab('test')}
           className={`flex flex-col items-center py-1 px-2 rounded-lg ${

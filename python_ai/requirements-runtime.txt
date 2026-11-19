@@ -1,0 +1,7 @@
+numpy>=1.26,<3
+transformers>=4.45,<5
+sentencepiece>=0.2,<1
+pyvi>=0.1.1
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+pydantic>=2.9,<3

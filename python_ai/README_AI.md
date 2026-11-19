@@ -1,4 +1,4 @@
-# 🐍 Hướng dẫn Chạy Python AI Core (PhoBERT Microservice)
+# 🐍 Hướng dẫn Chạy Python AI Core (Custom Hybrid PhoBERT)
 
 Thư mục này chứa **Lõi trí tuệ nhân tạo (AI Core)** của dự án, được viết hoàn toàn bằng **Python** và **PyTorch** phục vụ bài toán Nhận dạng thực thể tiếng Việt (PhoBERT NER).
 
@@ -52,11 +52,26 @@ Các nguồn dữ liệu chất lượng cao khác:
 
 ## 🧠 3. Huấn luyện mô hình PhoBERT mới (Training)
 
-Chạy script huấn luyện với PyTorch & Hugging Face:
+Tải WikiANN tiếng Việt từ Hugging Face và chuyển sang CoNLL/IOB2:
 ```bash
-python train_phobert.py 10
+python download_wikiann.py
 ```
-*(Số `10` là số Epochs huấn luyện)*. Mô hình tốt nhất sẽ được lưu tại thư mục `./saved_phobert_ner`.
+Lệnh tạo `data/wikiann_vi/train.conll`, `validation.conll` và `test.conll`.
+
+Đặt dữ liệu VLSP vào `data/vlsp/train.json` và `data/vlsp/valid.json`. Script sẽ chuẩn hóa cả hai nguồn về 7 nhãn IOB2: `O`, `B/I-PER`, `B/I-LOC`, `B/I-ORG`; các nhãn khác của VLSP được chuyển thành `O`.
+
+Chạy script huấn luyện checkpoint cho mô hình riêng với PyTorch & Hugging Face:
+```bash
+python train_phobert.py 10 --wikiann-dir data/wikiann_vi --vlsp-dir data/vlsp --output-dir ./saved_custom_hybrid_ner
+```
+Lệnh này chỉ huấn luyện **Custom Hybrid**: PhoBERT là backbone học từ WikiANN + VLSP, sau đó `custom_model_inference.py` ghép thêm tầng luật chuyên gia. Bi-LSTM-CRF và CRF không được train bởi lệnh này; chúng chỉ là mô hình gợi ý để so sánh trên giao diện. Nếu một nguồn thiếu, nguồn còn lại vẫn được dùng. Nếu cả hai thiếu, script giữ fallback dữ liệu mẫu. Số `10` là số epoch và mô hình tốt nhất được lưu tại `./saved_custom_hybrid_ner`.
+
+Có thể chỉ định thư mục dữ liệu khác:
+```bash
+python train_phobert.py 3 --wikiann-dir data/wikiann_vi --vlsp-dir data/vlsp --batch-size 16 --output-dir ./saved_custom_hybrid_ner
+```
+
+Sau khi train xong, giữ thư mục `saved_custom_hybrid_ner` ở cạnh `inference_server.py` rồi khởi động lại Python service. Khi chọn `custom_hybrid`, service sẽ dùng checkpoint này và ghép thêm tầng luật chuyên gia. Có thể đặt checkpoint ở vị trí khác bằng biến môi trường `CUSTOM_MODEL_DIR`.
 
 ---
 

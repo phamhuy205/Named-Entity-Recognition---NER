@@ -1,37 +1,110 @@
 {
-  "name": "react-example",
+  "name": "vietnamese-ner-studio",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "main": "electron.cjs",
   "scripts": {
     "dev": "tsx server.ts",
+    "dev:full": "concurrently \"npm run dev:python\" \"npm run dev:frontend\"",
+    "dev:python": "cd python_ai && python inference_server.py",
+    "dev:frontend": "tsx server.ts",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:3000 && electron .\"",
+    "prepare:python-runtime": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-python-runtime.ps1",
+    "electron:build": "npm run prepare:python-runtime && npm run build && electron-builder --win --config.directories.output=release-offline",
+    "electron:build:mac": "npm run build && electron-builder --mac",
+    "electron:build:linux": "npm run build && electron-builder --linux"
+  },
+  "build": {
+    "appId": "com.vietnamese.ner",
+    "productName": "Vietnamese NER Studio",
+    "asarUnpack": [
+      "python_ai/inference_server.py",
+      "python_ai/model_registry.py",
+      "python_ai/ner_common.py",
+      "python_ai/phobert_model.py",
+      "python_ai/vietnamese_segmenter.py",
+      "python_ai/custom_hybrid_model.py",
+      "python_ai/saved_custom_hybrid_ner/config.json",
+      "python_ai/saved_custom_hybrid_ner/model.safetensors",
+      "python_ai/saved_custom_hybrid_ner/added_tokens.json",
+      "python_ai/saved_custom_hybrid_ner/bpe.codes",
+      "python_ai/saved_custom_hybrid_ner/tokenizer_config.json",
+      "python_ai/saved_custom_hybrid_ner/vocab.txt"
+    ],
+    "extraResources": [
+      {
+        "from": "build/python-runtime",
+        "to": "python-runtime"
+      }
+    ],
+    "files": [
+      "dist/frontend/**/*",
+      "dist/server.cjs",
+      "electron.cjs",
+      "python_ai/inference_server.py",
+      "python_ai/model_registry.py",
+      "python_ai/ner_common.py",
+      "python_ai/phobert_model.py",
+      "python_ai/vietnamese_segmenter.py",
+      "python_ai/custom_hybrid_model.py",
+      "python_ai/saved_custom_hybrid_ner/config.json",
+      "python_ai/saved_custom_hybrid_ner/model.safetensors",
+      "python_ai/saved_custom_hybrid_ner/added_tokens.json",
+      "python_ai/saved_custom_hybrid_ner/bpe.codes",
+      "python_ai/saved_custom_hybrid_ner/tokenizer_config.json",
+      "python_ai/saved_custom_hybrid_ner/vocab.txt",
+      "python_ai/results/**/*",
+      "assets/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-react": "^5.0.4",
+    "cheerio": "^1.2.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
+    "mammoth": "^1.13.0",
     "motion": "^12.23.24",
+    "multer": "^2.4.0",
+    "pdf-parse": "^2.4.5",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "recharts": "^3.10.1",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "autoprefixer": "^10.4.21",
+    "concurrently": "^10.0.5",
+    "electron": "^44.7.0",
+    "electron-builder": "^26.15.3",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.3",
-    "@types/express": "^4.17.21"
+    "wait-on": "^9.5.1"
   }
 }

@@ -10,7 +10,7 @@ import { ModelType } from './types';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'test' | 'compare' | 'annotate' | 'train' | 'code'>('test');
-  const [selectedModel, setSelectedModel] = useState<ModelType>('phobert');
+  const [selectedModel, setSelectedModel] = useState<ModelType>('custom_hybrid');
   const [isTheoryOpen, setIsTheoryOpen] = useState(false);
 
   return (
@@ -25,7 +25,7 @@ export default function App() {
       />
 
       {/* Main Container Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-screen-2xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
         {activeTab === 'test' && (
           <LiveTester
             selectedModel={selectedModel}
@@ -44,7 +44,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="bg-slate-900 border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             Đề Tài Môn Học Máy (Machine Learning): Nhận Dạng Thực Thể Tên Riêng (NER) Tiếng Việt
           </span>

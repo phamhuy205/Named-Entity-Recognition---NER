@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vietnamese-ner-studio
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PYTHON_AI_URL
+        value: http://127.0.0.1:8000

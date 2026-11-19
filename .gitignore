@@ -6,3 +6,32 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# Scratch space used by the patch scripts in this repo
+.tmp_patch/
+
+# Packaged application output
+/release/
+/release-offline/
+
+# Trained weights are reproducible from python_ai/ scripts - keep them out of git.
+# Delete the next three lines if your course requires submitting the weights.
+python_ai/models/
+python_ai/logs/
+python_ai/results/
+python_ai/saved_*/
+python_ai/data/
+
+# Generated reports and evaluation outputs
+/results/
+/BAO_CAO_DU_AN.docx
+/f1_comparison.png
+/training_time.png
+/reports/*.docx
+/reports/*.png

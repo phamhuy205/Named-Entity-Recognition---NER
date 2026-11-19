@@ -127,7 +127,7 @@ Hãy trả về phản hồi theo định dạng JSON gồm 2 phần:
 
     return {
       text,
-      modelType: 'phobert',
+      modelType: 'custom_hybrid' as any,
       entities,
       tokens,
       latencyMs,
